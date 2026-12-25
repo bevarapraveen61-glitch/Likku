@@ -33,10 +33,6 @@
       z-index: 10;
       transition: opacity 0.8s ease;
     }
-    #status.error {
-      color: #ff7b72;
-      border-color: #f85149;
-    }
   </style>
   <script type="importmap">
     {
@@ -56,7 +52,7 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     const IMAGE_FILE = './123.png';
-    const GRID_SIZE = 64; // 64 x 64 = 4,096 flowers
+    const GRID_SIZE = 64;
     const TOTAL_FLOWERS = GRID_SIZE * GRID_SIZE;
     const SPACING = 0.56;
     const PETALS_PER_FLOWER = 6;
@@ -64,11 +60,9 @@
     const statusEl = document.getElementById('status');
     const container = document.getElementById('canvas-container');
 
-    // Scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0d1117);
 
-    // Camera (responsive for mobile & desktop)
     const camera = new THREE.PerspectiveCamera(
       45,
       window.innerWidth / window.innerHeight,
@@ -92,7 +86,6 @@
 
     camera.position.copy(startCamPos);
 
-    // Renderer
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance'
@@ -102,7 +95,6 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
-    // Mouse & Touch Controls
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
@@ -116,24 +108,27 @@
       autoZoomActive = false;
     });
 
-    // Ground plane
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.8);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(0, 30, 10);
+    scene.add(dirLight);
+
     const groundGeo = new THREE.PlaneGeometry(gridWorldSize + 2, gridWorldSize + 2);
     const groundMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // Stem geometry
     const stemGeo = new THREE.CylinderGeometry(0.02, 0.028, 1, 5);
     stemGeo.translate(0, 0.5, 0);
     const stemMat = new THREE.MeshBasicMaterial({ color: 0x1b4332 });
 
-    // Flower center
     const centerGeo = new THREE.SphereGeometry(0.055, 6, 5);
     centerGeo.scale(1, 0.45, 1);
     const centerMat = new THREE.MeshBasicMaterial({ color: 0xf4d35e });
 
-    // Wide 3D petal shape so colors blend solidly into the photo from above
     const petalShape = new THREE.Shape();
     petalShape.moveTo(0, 0);
     petalShape.bezierCurveTo(0.09, 0.06, 0.11, 0.22, 0, 0.30);
@@ -142,7 +137,6 @@
     const petalGeo = new THREE.ShapeGeometry(petalShape, 5);
     petalGeo.rotateX(-Math.PI / 2);
 
-    // MeshBasicMaterial keeps exact photo colors with no dark shadows
     const petalMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       side: THREE.DoubleSide
@@ -156,7 +150,6 @@
       TOTAL_FLOWERS * PETALS_PER_FLOWER
     );
 
-    // Pre-initialize instanceColor buffer
     const defaultColor = new THREE.Color(0x2a323d);
     for (let i = 0; i < TOTAL_FLOWERS * PETALS_PER_FLOWER; i++) {
       petalMesh.setColorAt(i, defaultColor);
@@ -166,7 +159,6 @@
     scene.add(centerMesh);
     scene.add(petalMesh);
 
-    // Flower state array
     const flowers = [];
     const offset = ((GRID_SIZE - 1) * SPACING) / 2;
 
@@ -189,7 +181,6 @@
       }
     }
 
-    // Offscreen canvas to sample 123.png
     const sampleCanvas = document.createElement('canvas');
     sampleCanvas.width = GRID_SIZE;
     sampleCanvas.height = GRID_SIZE;
@@ -200,7 +191,6 @@
       sampleCtx.imageSmoothingEnabled = true;
       sampleCtx.imageSmoothingQuality = 'high';
 
-      // Center-crop image into a square
       const srcSize = Math.min(img.width, img.height);
       const sx = (img.width - srcSize) / 2;
       const sy = (img.height - srcSize) / 2;
@@ -218,28 +208,23 @@
         );
       }
 
-      statusEl.textContent = `Loaded 123.png (${img.width}×${img.height}) • 4,096 flowers`;
-      setTimeout(() => {
-        statusEl.style.opacity = '0';
-      }, 2800);
+      statusEl.textContent = "Loaded 123.png! Mosaic ready.";
+      setTimeout(() => { statusEl.style.opacity = '0'; }, 2000);
     }
 
-    // Automatically load ./123.png
     const img = new Image();
     img.onload = () => applyPhotoToGarden(img);
     img.onerror = () => {
-      statusEl.textContent = `Error: Could not load ${IMAGE_FILE}. Check filename & folder.`;
-      statusEl.classList.add('error');
+      statusEl.textContent = "Error: Could not load 123.png";
     };
     img.src = IMAGE_FILE;
 
-    // Animation loop
     const dummy = new THREE.Object3D();
     const headPos = new THREE.Vector3();
     const clock = new THREE.Clock();
 
-    const ZOOM_DELAY = 1.6;
-    const ZOOM_DURATION = 5.5;
+    const ZOOM_DELAY = 1.5;
+    const ZOOM_DURATION = 5.0;
 
     function easeInOutCubic(x) {
       return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -259,29 +244,25 @@
 
       for (let i = 0; i < TOTAL_FLOWERS; i++) {
         const f = flowers[i];
-        f.currentColor.lerp(f.targetColor, 0.14);
+        f.currentColor.lerp(f.targetColor, 0.12);
 
         const swayX = Math.sin(t * 1.4 + f.phase) * 0.02;
         const swayZ = Math.cos(t * 1.15 + f.phase) * 0.02;
 
-        // Stem
         dummy.position.set(f.x, 0, f.z);
         dummy.rotation.set(swayZ, 0, -swayX);
         dummy.scale.set(f.scale, f.height, f.scale);
         dummy.updateMatrix();
         stemMesh.setMatrixAt(i, dummy.matrix);
 
-        // Flower head
         headPos.set(f.x + swayX * f.height, f.height, f.z + swayZ * f.height);
 
-        // Center disk
         dummy.position.copy(headPos);
         dummy.rotation.set(swayZ, 0, -swayX);
         dummy.scale.setScalar(f.scale);
         dummy.updateMatrix();
         centerMesh.setMatrixAt(i, dummy.matrix);
 
-        // Petals
         const petalBaseIdx = i * PETALS_PER_FLOWER;
         for (let p = 0; p < PETALS_PER_FLOWER; p++) {
           const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + f.phase * 0.15;
@@ -307,7 +288,6 @@
 
     animate();
 
-    // Responsive resize
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
