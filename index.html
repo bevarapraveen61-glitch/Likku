@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Flower Garden - 128x128 HD</title>
+  <title>3D Flower Garden</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -52,10 +52,10 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     const IMAGE_FILE = './123.png';
-    const GRID_SIZE = 128; // 128 x 128 = 16,384 flowers
+    const GRID_SIZE = 100; // 100 x 100 = 10,000 flowers for sharp face & body clarity
     const TOTAL_FLOWERS = GRID_SIZE * GRID_SIZE;
-    const SPACING = 0.33;  // Tightly packed to remove visible gaps
-    const PETALS_PER_FLOWER = 5; // Smooth & mobile-friendly (81,920 instances)
+    const SPACING = 0.42;  // Tighter spacing eliminates dark gaps
+    const PETALS_PER_FLOWER = 6;
 
     const statusEl = document.getElementById('status');
     const container = document.getElementById('canvas-container');
@@ -67,7 +67,7 @@
       45,
       window.innerWidth / window.innerHeight,
       0.1,
-      350
+      300
     );
 
     const gridWorldSize = GRID_SIZE * SPACING;
@@ -76,11 +76,11 @@
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
       const fitHeight = (gridWorldSize / 2) / Math.tan(fovRad / 2);
       const fitWidth = fitHeight / Math.min(aspect, 1);
-      return Math.max(fitHeight, fitWidth) * 1.05;
+      return Math.max(fitHeight, fitWidth) * 1.06;
     }
 
-    const startCamPos = new THREE.Vector3(4.5, 4.0, 8.5);
-    const startLookAt = new THREE.Vector3(0, 0.25, 0);
+    const startCamPos = new THREE.Vector3(5, 4.5, 9);
+    const startLookAt = new THREE.Vector3(0, 0.3, 0);
     const endCamPos = new THREE.Vector3(0, getOverheadHeight(), 0.001);
     const endLookAt = new THREE.Vector3(0, 0, 0);
 
@@ -99,8 +99,8 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI * 0.48;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 150;
+    controls.minDistance = 3;
+    controls.maxDistance = 140;
     controls.target.copy(startLookAt);
 
     let autoZoomActive = true;
@@ -109,28 +109,29 @@
     });
 
     // Ground plane
-    const groundGeo = new THREE.PlaneGeometry(gridWorldSize + 1.2, gridWorldSize + 1.2);
+    const groundGeo = new THREE.PlaneGeometry(gridWorldSize + 1.5, gridWorldSize + 1.5);
     const groundMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // Lightweight geometries optimized for 16,384 flowers on mobile
-    const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 1, 3);
+    // Stem geometry (hidden beneath tight flowers when viewed from above)
+    const stemGeo = new THREE.CylinderGeometry(0.015, 0.022, 1, 4);
     stemGeo.translate(0, 0.5, 0);
     const stemMat = new THREE.MeshBasicMaterial({ color: 0x1b4332 });
 
-    const centerGeo = new THREE.CircleGeometry(0.11, 5);
+    // Flower center matches photo color so no yellow speckles blur the face
+    const centerGeo = new THREE.CircleGeometry(0.11, 6);
     centerGeo.rotateX(-Math.PI / 2);
     const centerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
-    // Wide, overlapping petal shape so photo tones blend cleanly
+    // Fuller, wider petal shape to cover gaps cleanly
     const petalShape = new THREE.Shape();
     petalShape.moveTo(0, 0);
-    petalShape.bezierCurveTo(0.10, 0.05, 0.12, 0.19, 0, 0.24);
-    petalShape.bezierCurveTo(-0.12, 0.19, -0.10, 0.05, 0, 0);
+    petalShape.bezierCurveTo(0.11, 0.05, 0.13, 0.21, 0, 0.27);
+    petalShape.bezierCurveTo(-0.13, 0.21, -0.11, 0.05, 0, 0);
 
-    const petalGeo = new THREE.ShapeGeometry(petalShape, 2);
+    const petalGeo = new THREE.ShapeGeometry(petalShape, 3);
     petalGeo.rotateX(-Math.PI / 2);
 
     const petalMat = new THREE.MeshBasicMaterial({
@@ -146,84 +147,51 @@
       TOTAL_FLOWERS * PETALS_PER_FLOWER
     );
 
-    // Disable frustum culling overhead for full-grid instanced meshes
-    stemMesh.frustumCulled = false;
-    centerMesh.frustumCulled = false;
-    petalMesh.frustumCulled = false;
-
     const defaultColor = new THREE.Color(0x2a323d);
-    const dummy = new THREE.Object3D();
-    const headPos = new THREE.Vector3();
-    const offset = ((GRID_SIZE - 1) * SPACING) / 2;
-    const scale = 1.15;
-
-    // Pre-build static flower geometry transforms once for smooth mobile FPS
-    for (let row = 0; row < GRID_SIZE; row++) {
-      for (let col = 0; col < GRID_SIZE; col++) {
-        const i = row * GRID_SIZE + col;
-        const x = col * SPACING - offset;
-        const z = row * SPACING - offset;
-        const seed = Math.sin(row * 12.9898 + col * 78.233) * 43758.5453;
-        const rand = seed - Math.floor(seed);
-        const h = 0.34 + rand * 0.08;
-
-        // Stem
-        dummy.position.set(x, 0, z);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(0.85, h, 0.85);
-        dummy.updateMatrix();
-        stemMesh.setMatrixAt(i, dummy.matrix);
-
-        // Flower center
-        headPos.set(x, h, z);
-        dummy.position.copy(headPos);
-        dummy.position.y += 0.002;
-        dummy.rotation.set(0, rand * Math.PI, 0);
-        dummy.scale.setScalar(scale);
-        dummy.updateMatrix();
-        centerMesh.setMatrixAt(i, dummy.matrix);
-        centerMesh.setColorAt(i, defaultColor);
-
-        // Petals
-        const petalBaseIdx = i * PETALS_PER_FLOWER;
-        for (let p = 0; p < PETALS_PER_FLOWER; p++) {
-          const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + rand * 0.6;
-          dummy.position.copy(headPos);
-          dummy.rotation.set(0, angle, 0);
-          dummy.scale.setScalar(scale);
-          dummy.updateMatrix();
-
-          const pIdx = petalBaseIdx + p;
-          petalMesh.setMatrixAt(pIdx, dummy.matrix);
-          petalMesh.setColorAt(pIdx, defaultColor);
-        }
-      }
+    for (let i = 0; i < TOTAL_FLOWERS; i++) {
+      centerMesh.setColorAt(i, defaultColor);
     }
-
-    stemMesh.instanceMatrix.needsUpdate = true;
-    centerMesh.instanceMatrix.needsUpdate = true;
-    centerMesh.instanceColor.needsUpdate = true;
-    petalMesh.instanceMatrix.needsUpdate = true;
-    petalMesh.instanceColor.needsUpdate = true;
+    for (let i = 0; i < TOTAL_FLOWERS * PETALS_PER_FLOWER; i++) {
+      petalMesh.setColorAt(i, defaultColor);
+    }
 
     scene.add(stemMesh);
     scene.add(centerMesh);
     scene.add(petalMesh);
 
-    // High-quality image sampling
+    const flowers = [];
+    const offset = ((GRID_SIZE - 1) * SPACING) / 2;
+
+    for (let row = 0; row < GRID_SIZE; row++) {
+      for (let col = 0; col < GRID_SIZE; col++) {
+        const x = col * SPACING - offset;
+        const z = row * SPACING - offset;
+        const seed = Math.sin(row * 12.9898 + col * 78.233) * 43758.5453;
+        const rand = seed - Math.floor(seed);
+
+        flowers.push({
+          x,
+          z,
+          phase: rand * Math.PI * 2,
+          height: 0.38 + rand * 0.12,
+          scale: 1.18, // Slightly oversized to eliminate black grid lines
+          currentColor: defaultColor.clone(),
+          targetColor: defaultColor.clone()
+        });
+      }
+    }
+
     const sampleCanvas = document.createElement('canvas');
     sampleCanvas.width = GRID_SIZE;
     sampleCanvas.height = GRID_SIZE;
     const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-
-    const colorObj = new THREE.Color();
 
     function applyPhotoToGarden(img) {
       sampleCtx.clearRect(0, 0, GRID_SIZE, GRID_SIZE);
       sampleCtx.imageSmoothingEnabled = true;
       sampleCtx.imageSmoothingQuality = 'high';
 
-      // Center-crop to square
+      // Center-crop to square so proportions stay natural
       const srcSize = Math.min(img.width, img.height);
       const sx = (img.width - srcSize) / 2;
       const sy = (img.height - srcSize) / 2;
@@ -233,25 +201,16 @@
 
       for (let i = 0; i < TOTAL_FLOWERS; i++) {
         const p = i * 4;
-        colorObj.setRGB(
+        flowers[i].targetColor.setRGB(
           data[p] / 255,
           data[p + 1] / 255,
           data[p + 2] / 255,
           THREE.SRGBColorSpace
         );
-        centerMesh.setColorAt(i, colorObj);
-
-        const petalBaseIdx = i * PETALS_PER_FLOWER;
-        for (let k = 0; k < PETALS_PER_FLOWER; k++) {
-          petalMesh.setColorAt(petalBaseIdx + k, colorObj);
-        }
       }
 
-      centerMesh.instanceColor.needsUpdate = true;
-      petalMesh.instanceColor.needsUpdate = true;
-
-      statusEl.textContent = "Loaded 123.png • 16,384 flowers (HD)";
-      setTimeout(() => { statusEl.style.opacity = '0'; }, 2400);
+      statusEl.textContent = "Loaded 123.png • 10,000 flowers";
+      setTimeout(() => { statusEl.style.opacity = '0'; }, 2200);
     }
 
     const img = new Image();
@@ -261,9 +220,11 @@
     };
     img.src = IMAGE_FILE;
 
-    // Gentle sway animation via whole-scene group rotation/camera motion keeps 60fps on mobile
+    const dummy = new THREE.Object3D();
+    const headPos = new THREE.Vector3();
     const clock = new THREE.Clock();
-    const ZOOM_DELAY = 1.4;
+
+    const ZOOM_DELAY = 1.5;
     const ZOOM_DURATION = 5.0;
 
     function easeInOutCubic(x) {
@@ -281,6 +242,51 @@
         controls.target.lerpVectors(startLookAt, endLookAt, eased);
         if (progress >= 1) autoZoomActive = false;
       }
+
+      for (let i = 0; i < TOTAL_FLOWERS; i++) {
+        const f = flowers[i];
+        f.currentColor.lerp(f.targetColor, 0.16);
+
+        const swayX = Math.sin(t * 1.4 + f.phase) * 0.015;
+        const swayZ = Math.cos(t * 1.15 + f.phase) * 0.015;
+
+        dummy.position.set(f.x, 0, f.z);
+        dummy.rotation.set(swayZ, 0, -swayX);
+        dummy.scale.set(f.scale * 0.8, f.height, f.scale * 0.8);
+        dummy.updateMatrix();
+        stemMesh.setMatrixAt(i, dummy.matrix);
+
+        headPos.set(f.x + swayX * f.height, f.height, f.z + swayZ * f.height);
+
+        // Center disk tinted with photo color
+        dummy.position.copy(headPos);
+        dummy.position.y += 0.002;
+        dummy.rotation.set(swayZ, 0, -swayX);
+        dummy.scale.setScalar(f.scale);
+        dummy.updateMatrix();
+        centerMesh.setMatrixAt(i, dummy.matrix);
+        centerMesh.setColorAt(i, f.currentColor);
+
+        // Overlapping petals
+        const petalBaseIdx = i * PETALS_PER_FLOWER;
+        for (let p = 0; p < PETALS_PER_FLOWER; p++) {
+          const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + f.phase * 0.15;
+          dummy.position.copy(headPos);
+          dummy.rotation.set(swayZ, angle, -swayX);
+          dummy.scale.setScalar(f.scale);
+          dummy.updateMatrix();
+
+          const pIdx = petalBaseIdx + p;
+          petalMesh.setMatrixAt(pIdx, dummy.matrix);
+          petalMesh.setColorAt(pIdx, f.currentColor);
+        }
+      }
+
+      stemMesh.instanceMatrix.needsUpdate = true;
+      centerMesh.instanceMatrix.needsUpdate = true;
+      centerMesh.instanceColor.needsUpdate = true;
+      petalMesh.instanceMatrix.needsUpdate = true;
+      petalMesh.instanceColor.needsUpdate = true;
 
       controls.update();
       renderer.render(scene, camera);
