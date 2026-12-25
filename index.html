@@ -18,6 +18,19 @@
       height: 100%;
       display: block;
     }
+    #status {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      padding: 6px 12px;
+      background: rgba(13, 17, 23, 0.8);
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      font-size: 13px;
+      pointer-events: none;
+      z-index: 10;
+    }
   </style>
   <script type="importmap">
     {
@@ -29,6 +42,7 @@
   </script>
 </head>
 <body>
+  <div id="status">Loading 123.png...</div>
   <div id="canvas-container"></div>
 
   <script type="module">
@@ -41,11 +55,11 @@
     const SPACING = 0.62;
     const PETALS_PER_FLOWER = 8;
 
+    const statusEl = document.getElementById('status');
     const container = document.getElementById('canvas-container');
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0d1117);
-    scene.fog = new THREE.FogExp2(0x0d1117, 0.015);
 
     const camera = new THREE.PerspectiveCamera(
       45,
@@ -53,22 +67,17 @@
       0.1,
       200
     );
-    const startCamPos = new THREE.Vector3(2.8, 2.6, 5.2);
-    const startLookAt = new THREE.Vector3(0, 0.6, 0);
-    // Locks directly overhead looking down
-    const endCamPos = new THREE.Vector3(0, 32, 0.001);
+    const startCamPos = new THREE.Vector3(2.8, 3.2, 6.0);
+    const startLookAt = new THREE.Vector3(0, 0.4, 0);
+    const endCamPos = new THREE.Vector3(0, 31, 0.001);
     const endLookAt = new THREE.Vector3(0, 0, 0);
 
     camera.position.copy(startCamPos);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25; // Brighter exposure to make colors pop
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -84,56 +93,44 @@
       autoZoomActive = false;
     });
 
-    // Uniform bright lighting so petals display colors clearly from above
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+    // Flat bright lighting so colors match the photo accurately
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.8);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-    dirLight.position.set(0, 30, 10);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(0, 25, 5);
     scene.add(dirLight);
 
-    const groundSize = GRID_SIZE * SPACING + 2.4;
+    // Ground plane
+    const groundSize = GRID_SIZE * SPACING + 2;
     const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x0f131a,
-      roughness: 0.95
-    });
+    const groundMat = new THREE.MeshBasicMaterial({ color: 0x0d1117 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
+    // Flower geometries
     const stemGeo = new THREE.CylinderGeometry(0.02, 0.028, 1, 6);
     stemGeo.translate(0, 0.5, 0);
-    const stemMat = new THREE.MeshStandardMaterial({
-      color: 0x1c3d33,
-      roughness: 0.8
-    });
+    const stemMat = new THREE.MeshBasicMaterial({ color: 0x1b4332 });
 
-    const centerGeo = new THREE.SphereGeometry(0.06, 10, 8);
-    centerGeo.scale(1, 0.5, 1);
-    const centerMat = new THREE.MeshStandardMaterial({
-      color: 0xffd166,
-      roughness: 0.5
-    });
+    const centerGeo = new THREE.SphereGeometry(0.055, 8, 6);
+    centerGeo.scale(1, 0.4, 1);
+    const centerMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
 
+    // Wide flat petal shape so colors fill the grid cleanly from above
     const petalShape = new THREE.Shape();
     petalShape.moveTo(0, 0);
-    petalShape.bezierCurveTo(0.06, 0.06, 0.075, 0.2, 0, 0.28);
-    petalShape.bezierCurveTo(-0.075, 0.2, -0.06, 0.06, 0, 0);
+    petalShape.bezierCurveTo(0.075, 0.06, 0.095, 0.22, 0, 0.32);
+    petalShape.bezierCurveTo(-0.095, 0.22, -0.075, 0.06, 0, 0);
 
-    const petalGeo = new THREE.ExtrudeGeometry(petalShape, {
-      depth: 0.01,
-      bevelEnabled: true,
-      bevelThickness: 0.004,
-      bevelSize: 0.004,
-      bevelSegments: 2
-    });
-    petalGeo.rotateX(Math.PI / 2);
+    const petalGeo = new THREE.ShapeGeometry(petalShape);
+    petalGeo.rotateX(-Math.PI / 2);
 
-    const petalMat = new THREE.MeshStandardMaterial({
+    // MeshBasicMaterial guarantees exact photo colors without dark shadows
+    const petalMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
-      roughness: 0.35,
-      metalness: 0.02
+      side: THREE.DoubleSide
     });
 
     const stemMesh = new THREE.InstancedMesh(stemGeo, stemMat, TOTAL_FLOWERS);
@@ -143,6 +140,12 @@
       petalMat,
       TOTAL_FLOWERS * PETALS_PER_FLOWER
     );
+
+    // Initialize instanceColor buffer immediately
+    const white = new THREE.Color(0xffffff);
+    for (let i = 0; i < TOTAL_FLOWERS * PETALS_PER_FLOWER; i++) {
+      petalMesh.setColorAt(i, white);
+    }
 
     scene.add(stemMesh);
     scene.add(centerMesh);
@@ -162,14 +165,10 @@
           x,
           z,
           phase: rand * Math.PI * 2,
-          targetHeight: 0.45,
-          currentHeight: 0.45,
-          targetScale: 0.9,
-          currentScale: 0.9,
-          targetBloom: 0.65, // Blooms wide open to reveal petal color
-          currentBloom: 0.65,
-          currentColor: new THREE.Color(0xffffff),
-          targetColor: new THREE.Color(0xffffff)
+          height: 0.45 + rand * 0.12,
+          scale: 0.98,
+          currentColor: new THREE.Color(0x334155),
+          targetColor: new THREE.Color(0x334155)
         });
       }
     }
@@ -190,25 +189,26 @@
       sampleCtx.drawImage(img, sx, sy, srcSize, srcSize, 0, 0, GRID_SIZE, GRID_SIZE);
       const { data } = sampleCtx.getImageData(0, 0, GRID_SIZE, GRID_SIZE);
 
-      for (let row = 0; row < GRID_SIZE; row++) {
-        for (let col = 0; col < GRID_SIZE; col++) {
-          const idx = row * GRID_SIZE + col;
-          const p = idx * 4;
-
-          const r = data[p] / 255;
-          const g = data[p + 1] / 255;
-          const b = data[p + 2] / 255;
-
-          const f = flowers[idx];
-          f.targetColor.setRGB(r, g, b);
-        }
+      for (let i = 0; i < TOTAL_FLOWERS; i++) {
+        const p = i * 4;
+        flowers[i].targetColor.setRGB(
+          data[p] / 255,
+          data[p + 1] / 255,
+          data[p + 2] / 255,
+          THREE.SRGBColorSpace
+        );
       }
+      statusEl.textContent = `Loaded: ${IMAGE_FILE} (${img.width}×${img.height})`;
+      setTimeout(() => { statusEl.style.opacity = '0'; statusEl.style.transition = 'opacity 1s'; }, 2500);
     }
 
+    // Load 123.png without unnecessary crossOrigin block
     const img = new Image();
-    img.crossOrigin = 'Anonymous';
     img.onload = () => applyPhotoToGarden(img);
-    img.onerror = () => console.error(`Could not load ${IMAGE_FILE}`);
+    img.onerror = () => {
+      statusEl.textContent = `ERROR: Could not find ${IMAGE_FILE}`;
+      statusEl.style.color = '#ff7b72';
+    };
     img.src = IMAGE_FILE;
 
     const dummy = new THREE.Object3D();
@@ -231,47 +231,36 @@
         const eased = easeInOutCubic(progress);
         camera.position.lerpVectors(startCamPos, endCamPos, eased);
         controls.target.lerpVectors(startLookAt, endLookAt, eased);
-        if (progress >= 1) {
-          autoZoomActive = false;
-        }
+        if (progress >= 1) autoZoomActive = false;
       }
 
       for (let i = 0; i < TOTAL_FLOWERS; i++) {
         const f = flowers[i];
+        f.currentColor.lerp(f.targetColor, 0.12);
 
-        f.currentHeight += (f.targetHeight - f.currentHeight) * 0.08;
-        f.currentScale += (f.targetScale - f.currentScale) * 0.08;
-        f.currentBloom += (f.targetBloom - f.currentBloom) * 0.08;
-        f.currentColor.lerp(f.targetColor, 0.1);
-
-        const swayX = Math.sin(t * 1.4 + f.phase) * 0.03;
-        const swayZ = Math.cos(t * 1.15 + f.phase) * 0.03;
+        const swayX = Math.sin(t * 1.4 + f.phase) * 0.025;
+        const swayZ = Math.cos(t * 1.15 + f.phase) * 0.025;
 
         dummy.position.set(f.x, 0, f.z);
         dummy.rotation.set(swayZ, 0, -swayX);
-        dummy.scale.set(f.currentScale, f.currentHeight, f.currentScale);
+        dummy.scale.set(f.scale, f.height, f.scale);
         dummy.updateMatrix();
         stemMesh.setMatrixAt(i, dummy.matrix);
 
-        headPos.set(
-          f.x + swayX * f.currentHeight,
-          f.currentHeight,
-          f.z + swayZ * f.currentHeight
-        );
+        headPos.set(f.x + swayX * f.height, f.height, f.z + swayZ * f.height);
 
         dummy.position.copy(headPos);
-        dummy.rotation.set(swayZ, t * 0.25 + f.phase, -swayX);
-        dummy.scale.setScalar(f.currentScale);
+        dummy.rotation.set(swayZ, 0, -swayX);
+        dummy.scale.setScalar(f.scale);
         dummy.updateMatrix();
         centerMesh.setMatrixAt(i, dummy.matrix);
 
         const petalBaseIdx = i * PETALS_PER_FLOWER;
         for (let p = 0; p < PETALS_PER_FLOWER; p++) {
-          const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + f.phase * 0.2;
+          const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + f.phase * 0.15;
           dummy.position.copy(headPos);
           dummy.rotation.set(swayZ, angle, -swayX);
-          dummy.rotateX(f.currentBloom + Math.sin(t * 2 + f.phase) * 0.02);
-          dummy.scale.setScalar(f.currentScale);
+          dummy.scale.setScalar(f.scale);
           dummy.updateMatrix();
 
           const pIdx = petalBaseIdx + p;
@@ -283,7 +272,7 @@
       stemMesh.instanceMatrix.needsUpdate = true;
       centerMesh.instanceMatrix.needsUpdate = true;
       petalMesh.instanceMatrix.needsUpdate = true;
-      if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
+      petalMesh.instanceColor.needsUpdate = true;
 
       controls.update();
       renderer.render(scene, camera);
