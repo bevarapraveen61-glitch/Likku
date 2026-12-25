@@ -5,260 +5,378 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>3D Flower Garden</title>
   <style>
+    :root {
+      --panel-bg: rgba(18, 22, 28, 0.78);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text-primary: #f3f6fa;
+      --text-secondary: #b4beca;
+      --accent: #2ea043;
+      --accent-hover: #3fb950;
+    }
+
     * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      box-sizing: border-box;
     }
-    body {
+
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       background: #0d1117;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #ffffff;
+      color: var(--text-primary);
+      touch-action: none;
     }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
     }
-    #ui {
+
+    .ui-card {
       position: fixed;
       top: 16px;
       left: 16px;
       z-index: 10;
-      background: rgba(13, 17, 23, 0.75);
-      backdrop-filter: blur(8px);
-      padding: 12px 16px;
+      width: min(280px, calc(100vw - 32px));
+      padding: 16px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      max-width: 260px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
-    #ui h1 {
+
+    .ui-card h1 {
       font-size: 16px;
-      margin-bottom: 6px;
       font-weight: 600;
+      margin-bottom: 6px;
+      letter-spacing: 0.01em;
     }
-    #ui p {
-      font-size: 12px;
-      color: #c9d1d9;
-      margin-bottom: 10px;
-      line-height: 1.4;
+
+    .ui-card p {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
     }
-    .btn {
-      display: inline-block;
-      background: #238636;
-      color: #fff;
-      font-size: 13px;
-      font-weight: 500;
-      padding: 8px 12px;
+
+    .upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: none;
       border-radius: 8px;
       cursor: pointer;
-      border: none;
-      text-align: center;
-      width: 100%;
+      transition: background 0.2s ease, transform 0.1s ease;
     }
-    .btn:hover {
-      background: #2ea043;
+
+    .upload-btn:hover {
+      background: var(--accent-hover);
     }
-    #imageInput {
+
+    .upload-btn:active {
+      transform: scale(0.98);
+    }
+
+    #photo-input {
       display: none;
     }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      min-height: 15px;
+    }
+
+    .error-banner {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      padding: 12px 14px;
+      background: rgba(180, 35, 24, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #fff;
+    }
   </style>
+
+  <!-- Explicit CDN Import Map for GitHub Pages compatibility -->
   <script type="importmap">
     {
       "imports": {
-        "three": "[https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js](https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js)",
-        "three/addons/": "[https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/](https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/)"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
       }
     }
   </script>
 </head>
 <body>
-  <div id="ui">
+  <div id="canvas-container"></div>
+
+  <div class="ui-card">
     <h1>3D Flower Garden</h1>
     <p>Drag to rotate, pinch/scroll to zoom. Upload a photo to map its colors to the flowers.</p>
-    <label class="btn" for="imageInput">Upload Photo</label>
-    <input type="file" id="imageInput" accept="image/*" />
+    <label for="photo-input" class="upload-btn">Upload Photo</label>
+    <input type="file" id="photo-input" accept="image/*" />
+    <div id="status" class="status-text">Ready — default garden loaded</div>
   </div>
+
+  <div id="error-banner" class="error-banner"></div>
 
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1020);
-    scene.fog = new THREE.FogExp2(0x0b1020, 0.035);
+    const container = document.getElementById('canvas-container');
+    const photoInput = document.getElementById('photo-input');
+    const statusEl = document.getElementById('status');
+    const errorBanner = document.getElementById('error-banner');
 
-    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 12, 22);
+    function showError(message) {
+      errorBanner.style.display = 'block';
+      errorBanner.textContent = message;
+      console.error(message);
+    }
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    document.body.appendChild(renderer.domElement);
+    try {
+      // 1. Scene & Camera
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0d1117');
+      scene.fog = new THREE.FogExp2('#0d1117', 0.028);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI / 2 - 0.05;
-    controls.minDistance = 5;
-    controls.maxDistance = 45;
+      const camera = new THREE.PerspectiveCamera(
+        50,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        150
+      );
+      camera.position.set(0, 14, 22);
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
-    scene.add(ambientLight);
+      // 2. Renderer
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
 
-    const dirLight = new THREE.DirectionalLight(0xfff5e6, 1.2);
-    dirLight.position.set(10, 20, 10);
-    scene.add(dirLight);
+      // 3. Controls
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.minDistance = 6;
+      controls.maxDistance = 45;
+      controls.target.set(0, 0.8, 0);
 
-    // Ground plane
-    const groundGeo = new THREE.PlaneGeometry(40, 40);
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x16291a,
-      roughness: 0.9,
-      metalness: 0.05
-    });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    scene.add(ground);
+      // 4. Lighting
+      const ambientLight = new THREE.AmbientLight('#b8c7d9', 0.75);
+      scene.add(ambientLight);
 
-    // Flower grid settings
-    const COLS = 32;
-    const ROWS = 32;
-    const COUNT = COLS * ROWS;
-    const SPACING = 0.95;
+      const dirLight = new THREE.DirectionalLight('#fff5e4', 1.8);
+      dirLight.position.set(14, 24, 14);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 60;
+      const d = 18;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      scene.add(dirLight);
 
-    // Stem geometry
-    const stemGeo = new THREE.CylinderGeometry(0.03, 0.045, 1, 5);
-    stemGeo.translate(0, 0.5, 0);
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 });
-    const stemMesh = new THREE.InstancedMesh(stemGeo, stemMat, COUNT);
+      const rimLight = new THREE.DirectionalLight('#58a6ff', 0.55);
+      rimLight.position.set(-14, 10, -12);
+      scene.add(rimLight);
 
-    // Blossom geometry
-    const blossomGeo = new THREE.DodecahedronGeometry(0.28, 0);
-    const blossomMat = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.1 });
-    const blossomMesh = new THREE.InstancedMesh(blossomGeo, blossomMat, COUNT);
+      // 5. Ground Plane
+      const GRID_SIZE = 16; // 16x16 = 256 flowers
+      const SPACING = 1.15;
+      const groundSize = GRID_SIZE * SPACING + 8;
 
-    scene.add(stemMesh);
-    scene.add(blossomMesh);
+      const groundGeo = new THREE.PlaneGeometry(groundSize, groundSize);
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: '#172318',
+        roughness: 0.92,
+        metalness: 0.05
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
 
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    const heights = new Float32Array(COUNT);
-    const phases = new Float32Array(COUNT);
+      // 6. Flower Grid Builder
+      const flowerGroup = new THREE.Group();
+      scene.add(flowerGroup);
 
-    // Initialize default colorful garden
-    function buildGarden(pixelData = null, imgWidth = 0, imgHeight = 0) {
-      let idx = 0;
-      const offsetX = ((COLS - 1) * SPACING) / 2;
-      const offsetZ = ((ROWS - 1) * SPACING) / 2;
+      const stemGeo = new THREE.CylinderGeometry(0.04, 0.055, 1, 6);
+      const leafGeo = new THREE.SphereGeometry(0.18, 6, 5);
+      leafGeo.scale(1.6, 0.25, 0.7);
+      const petalGeo = new THREE.SphereGeometry(0.19, 8, 6);
+      petalGeo.scale(1.4, 0.28, 0.78);
+      const centerGeo = new THREE.SphereGeometry(0.16, 10, 8);
 
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const x = c * SPACING - offsetX + (Math.random() - 0.5) * 0.25;
-          const z = r * SPACING - offsetZ + (Math.random() - 0.5) * 0.25;
+      const stemMat = new THREE.MeshStandardMaterial({ color: '#2d6a4f', roughness: 0.85 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#40916c', roughness: 0.8 });
+      const centerMat = new THREE.MeshStandardMaterial({ color: '#f4c430', roughness: 0.65 });
 
-          let h = 0.8 + Math.random() * 0.9;
-          if (pixelData) {
-            const px = Math.floor((c / COLS) * imgWidth);
-            const py = Math.floor((r / ROWS) * imgHeight);
-            const pIdx = (py * imgWidth + px) * 4;
-            const red = pixelData[pIdx] / 255;
-            const green = pixelData[pIdx + 1] / 255;
-            const blue = pixelData[pIdx + 2] / 255;
-            const brightness = 0.299 * red + 0.587 * green + 0.114 * blue;
-            h = 0.5 + brightness * 2.2;
-            color.setRGB(red, green, blue);
-          } else {
-            const hue = (c / COLS) * 0.8 + (r / ROWS) * 0.2;
-            color.setHSL(hue % 1, 0.75, 0.6);
-          }
+      const flowers = [];
+      const offset = ((GRID_SIZE - 1) * SPACING) / 2;
 
-          heights[idx] = h;
-          phases[idx] = Math.random() * Math.PI * 2;
+      // Default vibrant color palette
+      const defaultPalette = ['#ff595e', '#ff924c', '#ffca3a', '#c77dff', '#ff70a6', '#70d6ff'];
+
+      for (let row = 0; row < GRID_SIZE; row++) {
+        for (let col = 0; col < GRID_SIZE; col++) {
+          const holder = new THREE.Group();
+
+          const x = col * SPACING - offset + (Math.random() - 0.5) * 0.28;
+          const z = row * SPACING - offset + (Math.random() - 0.5) * 0.28;
+          const height = 0.85 + Math.random() * 0.85;
+
+          holder.position.set(x, 0, z);
 
           // Stem
-          dummy.position.set(x, 0, z);
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.set(1, h, 1);
-          dummy.updateMatrix();
-          stemMesh.setMatrixAt(idx, dummy.matrix);
+          const stem = new THREE.Mesh(stemGeo, stemMat);
+          stem.scale.y = height;
+          stem.position.y = height / 2;
+          stem.castShadow = true;
+          holder.add(stem);
 
-          // Blossom
-          dummy.position.set(x, h, z);
-          dummy.scale.setScalar(0.8 + (h * 0.2));
-          dummy.updateMatrix();
-          blossomMesh.setMatrixAt(idx, dummy.matrix);
-          blossomMesh.setColorAt(idx, color);
+          // Leaf
+          const leaf = new THREE.Mesh(leafGeo, leafMat);
+          leaf.position.set(0.14, height * 0.42, 0);
+          leaf.rotation.z = 0.35;
+          leaf.rotation.y = Math.random() * Math.PI * 2;
+          holder.add(leaf);
 
-          idx++;
+          // Flower head
+          const head = new THREE.Group();
+          head.position.y = height;
+          head.rotation.x = (Math.random() - 0.5) * 0.3;
+          head.rotation.z = (Math.random() - 0.5) * 0.3;
+
+          const baseColor = new THREE.Color(
+            defaultPalette[(row * 3 + col) % defaultPalette.length]
+          );
+          const petalMat = new THREE.MeshStandardMaterial({
+            color: baseColor,
+            roughness: 0.45,
+            metalness: 0.05
+          });
+
+          const petalCount = 6;
+          for (let p = 0; p < petalCount; p++) {
+            const angle = (p / petalCount) * Math.PI * 2;
+            const petal = new THREE.Mesh(petalGeo, petalMat);
+            petal.position.set(Math.cos(angle) * 0.24, 0, Math.sin(angle) * 0.24);
+            petal.rotation.y = -angle;
+            petal.rotation.z = -0.18;
+            petal.castShadow = true;
+            head.add(petal);
+          }
+
+          const center = new THREE.Mesh(centerGeo, centerMat);
+          center.position.y = 0.05;
+          head.add(center);
+
+          holder.add(head);
+          flowerGroup.add(holder);
+
+          flowers.push({
+            holder,
+            petalMat,
+            row,
+            col,
+            phase: Math.random() * Math.PI * 2,
+            swaySpeed: 0.8 + Math.random() * 0.7
+          });
         }
       }
 
-      stemMesh.instanceMatrix.needsUpdate = true;
-      blossomMesh.instanceMatrix.needsUpdate = true;
-      if (blossomMesh.instanceColor) blossomMesh.instanceColor.needsUpdate = true;
-    }
+      // 7. Photo-to-Flower Color Mapping
+      photoInput.addEventListener('change', (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
 
-    buildGarden();
-
-    // Photo upload mapping
-    document.getElementById('imageInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
         const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+
         img.onload = () => {
-          const tempCanvas = document.createElement('canvas');
-          const ctx = tempCanvas.getContext('2d');
-          tempCanvas.width = COLS;
-          tempCanvas.height = ROWS;
-          ctx.drawImage(img, 0, 0, COLS, ROWS);
-          const data = ctx.getImageData(0, 0, COLS, ROWS).data;
-          buildGarden(data, COLS, ROWS);
+          const sampleCanvas = document.createElement('canvas');
+          sampleCanvas.width = GRID_SIZE;
+          sampleCanvas.height = GRID_SIZE;
+          const ctx = sampleCanvas.getContext('2d');
+
+          ctx.drawImage(img, 0, 0, GRID_SIZE, GRID_SIZE);
+          const data = ctx.getImageData(0, 0, GRID_SIZE, GRID_SIZE).data;
+
+          flowers.forEach(({ petalMat, row, col }) => {
+            const idx = (row * GRID_SIZE + col) * 4;
+            const r = data[idx] / 255;
+            const g = data[idx + 1] / 255;
+            const b = data[idx + 2] / 255;
+            petalMat.color.setRGB(r, g, b);
+          });
+
+          URL.revokeObjectURL(objectUrl);
+          statusEl.textContent = `Mapped colors from "${file.name}"`;
         };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
 
-    // Animation loop
-    const clock = new THREE.Clock();
-    const matrix = new THREE.Matrix4();
-    const pos = new THREE.Vector3();
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          statusEl.textContent = 'Could not load that image. Try another file.';
+        };
 
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+        img.src = objectUrl;
+      });
 
-      for (let i = 0; i < COUNT; i++) {
-        const sway = Math.sin(t * 1.4 + phases[i]) * 0.08;
-        const h = heights[i];
+      // 8. Responsive Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
 
-        blossomMesh.getMatrixAt(i, matrix);
-        pos.setFromMatrixPosition(matrix);
+      // 9. Animation Loop
+      const clock = new THREE.Clock();
 
-        dummy.position.set(pos.x, h, pos.z);
-        dummy.rotation.set(sway, t * 0.5 + phases[i], sway);
-        dummy.scale.setScalar(0.8 + (h * 0.2));
-        dummy.updateMatrix();
-        blossomMesh.setMatrixAt(i, dummy.matrix);
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        for (let i = 0; i < flowers.length; i++) {
+          const f = flowers[i];
+          f.holder.rotation.z = Math.sin(t * f.swaySpeed + f.phase) * 0.05;
+          f.holder.rotation.x = Math.cos(t * f.swaySpeed * 0.7 + f.phase) * 0.035;
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
       }
-      blossomMesh.instanceMatrix.needsUpdate = true;
 
-      controls.update();
-      renderer.render(scene, camera);
+      animate();
+    } catch (err) {
+      showError(`3D scene failed to start: ${err.message}`);
     }
-
-    animate();
-
-    // Handle screen resize
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
   </script>
 </body>
 </html>
