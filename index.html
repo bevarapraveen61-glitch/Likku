@@ -52,9 +52,9 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
     const IMAGE_FILE = './123.png';
-    const GRID_SIZE = 100; // 100 x 100 = 10,000 flowers for sharp face & body clarity
+    const GRID_SIZE = 64;
     const TOTAL_FLOWERS = GRID_SIZE * GRID_SIZE;
-    const SPACING = 0.42;  // Tighter spacing eliminates dark gaps
+    const SPACING = 0.56;
     const PETALS_PER_FLOWER = 6;
 
     const statusEl = document.getElementById('status');
@@ -76,10 +76,10 @@
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
       const fitHeight = (gridWorldSize / 2) / Math.tan(fovRad / 2);
       const fitWidth = fitHeight / Math.min(aspect, 1);
-      return Math.max(fitHeight, fitWidth) * 1.06;
+      return Math.max(fitHeight, fitWidth) * 1.08;
     }
 
-    const startCamPos = new THREE.Vector3(5, 4.5, 9);
+    const startCamPos = new THREE.Vector3(6, 5.5, 11);
     const startLookAt = new THREE.Vector3(0, 0.3, 0);
     const endCamPos = new THREE.Vector3(0, getOverheadHeight(), 0.001);
     const endLookAt = new THREE.Vector3(0, 0, 0);
@@ -99,8 +99,8 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.maxPolarAngle = Math.PI * 0.48;
-    controls.minDistance = 3;
-    controls.maxDistance = 140;
+    controls.minDistance = 4;
+    controls.maxDistance = 120;
     controls.target.copy(startLookAt);
 
     let autoZoomActive = true;
@@ -108,30 +108,33 @@
       autoZoomActive = false;
     });
 
-    // Ground plane
-    const groundGeo = new THREE.PlaneGeometry(gridWorldSize + 1.5, gridWorldSize + 1.5);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.8);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(0, 30, 10);
+    scene.add(dirLight);
+
+    const groundGeo = new THREE.PlaneGeometry(gridWorldSize + 2, gridWorldSize + 2);
     const groundMat = new THREE.MeshBasicMaterial({ color: 0x0b0f14 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // Stem geometry (hidden beneath tight flowers when viewed from above)
-    const stemGeo = new THREE.CylinderGeometry(0.015, 0.022, 1, 4);
+    const stemGeo = new THREE.CylinderGeometry(0.02, 0.028, 1, 5);
     stemGeo.translate(0, 0.5, 0);
     const stemMat = new THREE.MeshBasicMaterial({ color: 0x1b4332 });
 
-    // Flower center matches photo color so no yellow speckles blur the face
-    const centerGeo = new THREE.CircleGeometry(0.11, 6);
-    centerGeo.rotateX(-Math.PI / 2);
-    const centerMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const centerGeo = new THREE.SphereGeometry(0.055, 6, 5);
+    centerGeo.scale(1, 0.45, 1);
+    const centerMat = new THREE.MeshBasicMaterial({ color: 0xf4d35e });
 
-    // Fuller, wider petal shape to cover gaps cleanly
     const petalShape = new THREE.Shape();
     petalShape.moveTo(0, 0);
-    petalShape.bezierCurveTo(0.11, 0.05, 0.13, 0.21, 0, 0.27);
-    petalShape.bezierCurveTo(-0.13, 0.21, -0.11, 0.05, 0, 0);
+    petalShape.bezierCurveTo(0.09, 0.06, 0.11, 0.22, 0, 0.30);
+    petalShape.bezierCurveTo(-0.11, 0.22, -0.09, 0.06, 0, 0);
 
-    const petalGeo = new THREE.ShapeGeometry(petalShape, 3);
+    const petalGeo = new THREE.ShapeGeometry(petalShape, 5);
     petalGeo.rotateX(-Math.PI / 2);
 
     const petalMat = new THREE.MeshBasicMaterial({
@@ -148,9 +151,6 @@
     );
 
     const defaultColor = new THREE.Color(0x2a323d);
-    for (let i = 0; i < TOTAL_FLOWERS; i++) {
-      centerMesh.setColorAt(i, defaultColor);
-    }
     for (let i = 0; i < TOTAL_FLOWERS * PETALS_PER_FLOWER; i++) {
       petalMesh.setColorAt(i, defaultColor);
     }
@@ -173,8 +173,8 @@
           x,
           z,
           phase: rand * Math.PI * 2,
-          height: 0.38 + rand * 0.12,
-          scale: 1.18, // Slightly oversized to eliminate black grid lines
+          height: 0.42 + rand * 0.16,
+          scale: 1.0,
           currentColor: defaultColor.clone(),
           targetColor: defaultColor.clone()
         });
@@ -191,7 +191,6 @@
       sampleCtx.imageSmoothingEnabled = true;
       sampleCtx.imageSmoothingQuality = 'high';
 
-      // Center-crop to square so proportions stay natural
       const srcSize = Math.min(img.width, img.height);
       const sx = (img.width - srcSize) / 2;
       const sy = (img.height - srcSize) / 2;
@@ -209,8 +208,8 @@
         );
       }
 
-      statusEl.textContent = "Loaded 123.png • 10,000 flowers";
-      setTimeout(() => { statusEl.style.opacity = '0'; }, 2200);
+      statusEl.textContent = "Loaded 123.png! Mosaic ready.";
+      setTimeout(() => { statusEl.style.opacity = '0'; }, 2000);
     }
 
     const img = new Image();
@@ -245,29 +244,25 @@
 
       for (let i = 0; i < TOTAL_FLOWERS; i++) {
         const f = flowers[i];
-        f.currentColor.lerp(f.targetColor, 0.16);
+        f.currentColor.lerp(f.targetColor, 0.12);
 
-        const swayX = Math.sin(t * 1.4 + f.phase) * 0.015;
-        const swayZ = Math.cos(t * 1.15 + f.phase) * 0.015;
+        const swayX = Math.sin(t * 1.4 + f.phase) * 0.02;
+        const swayZ = Math.cos(t * 1.15 + f.phase) * 0.02;
 
         dummy.position.set(f.x, 0, f.z);
         dummy.rotation.set(swayZ, 0, -swayX);
-        dummy.scale.set(f.scale * 0.8, f.height, f.scale * 0.8);
+        dummy.scale.set(f.scale, f.height, f.scale);
         dummy.updateMatrix();
         stemMesh.setMatrixAt(i, dummy.matrix);
 
         headPos.set(f.x + swayX * f.height, f.height, f.z + swayZ * f.height);
 
-        // Center disk tinted with photo color
         dummy.position.copy(headPos);
-        dummy.position.y += 0.002;
         dummy.rotation.set(swayZ, 0, -swayX);
         dummy.scale.setScalar(f.scale);
         dummy.updateMatrix();
         centerMesh.setMatrixAt(i, dummy.matrix);
-        centerMesh.setColorAt(i, f.currentColor);
 
-        // Overlapping petals
         const petalBaseIdx = i * PETALS_PER_FLOWER;
         for (let p = 0; p < PETALS_PER_FLOWER; p++) {
           const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + f.phase * 0.15;
@@ -284,7 +279,6 @@
 
       stemMesh.instanceMatrix.needsUpdate = true;
       centerMesh.instanceMatrix.needsUpdate = true;
-      centerMesh.instanceColor.needsUpdate = true;
       petalMesh.instanceMatrix.needsUpdate = true;
       petalMesh.instanceColor.needsUpdate = true;
 
