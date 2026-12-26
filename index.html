@@ -1,16 +1,17 @@
-&lt;!DOCTYPE html&gt;
-&lt;html lang="en"&gt;
-&lt;head&gt;
-  &lt;meta charset="UTF-8" /&gt;
-  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
-  &lt;title&gt;3D Flower Garden — Botanical Heart Mosaic&lt;/title&gt;
-  &lt;style&gt;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Flower Garden — Botanical Heart Mosaic</title>
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
       background: #070d12;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: #f3f4f6; user-select: none;
+      touch-action: none;
     }
     #canvas-container { position: fixed; inset: 0; }
     #title-badge {
@@ -22,12 +23,14 @@
     #status-pill {
       position: fixed; left: 20px; top: 20px; z-index: 10;
       background: rgba(13, 18, 26, 0.78); backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px;
       padding: 6px 14px; font-size: 12px; color: #d1d5db;
     }
     #studio-panel {
       position: fixed; top: 20px; right: 20px; width: 268px; z-index: 20;
       background: rgba(13, 18, 26, 0.84); backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px;
       padding: 14px 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
@@ -65,78 +68,81 @@
       color: #f9fafb; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 0.18s ease;
     }
     .action-btn:hover { background: rgba(255, 255, 255, 0.16); }
-  &lt;/style&gt;
-  &lt;script type="importmap"&gt;
+    @media (max-width: 640px) {
+      #studio-panel { top: auto; bottom: 16px; right: 16px; width: 235px; }
+      #title-badge p { display: none; }
+    }
+  </style>
+  <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
       }
     }
-  &lt;/script&gt;
-&lt;/head&gt;
-&lt;body&gt;
-  &lt;div id="canvas-container"&gt;&lt;/div&gt;
-  &lt;div id="status-pill"&gt;Loading 12345.png…&lt;/div&gt;
-  &lt;div id="title-badge"&gt;
-    &lt;h1&gt;Botanical Heart Mosaic&lt;/h1&gt;
-    &lt;p id="flower-stats"&gt;4,096 Grid Cells • Heart Garden • Interactive Meadow&lt;/p&gt;
-  &lt;/div&gt;
-  &lt;aside id="studio-panel"&gt;
-    &lt;div class="panel-header"&gt;
-      &lt;span class="panel-title"&gt;Garden Studio&lt;/span&gt;
-      &lt;button id="collapse-btn" title="Toggle Panel"&gt;−&lt;/button&gt;
-    &lt;/div&gt;
-    &lt;div class="panel-body"&gt;
-      &lt;div class="control-group"&gt;
-        &lt;div class="control-label"&gt;&lt;span&gt;Camera Preset&lt;/span&gt;&lt;/div&gt;
-        &lt;div class="preset-row"&gt;
-          &lt;button class="preset-btn" data-preset="overhead"&gt;Overhead&lt;/button&gt;
-          &lt;button class="preset-btn" data-preset="meadow"&gt;Meadow&lt;/button&gt;
-          &lt;button class="preset-btn active" data-preset="orbit"&gt;Orbit&lt;/button&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
-      &lt;div class="control-group"&gt;
-        &lt;div class="control-label"&gt;&lt;span&gt;Breeze Strength&lt;/span&gt;&lt;span class="control-value" id="breeze-val"&gt;1.0x&lt;/span&gt;&lt;/div&gt;
-        &lt;input id="breeze-slider" type="range" min="0" max="2.5" step="0.1" value="1.0" /&gt;
-      &lt;/div&gt;
-      &lt;div class="control-group"&gt;
-        &lt;div class="control-label"&gt;&lt;span&gt;Bloom Height&lt;/span&gt;&lt;span class="control-value" id="height-val"&gt;1.0x&lt;/span&gt;&lt;/div&gt;
-        &lt;input id="height-slider" type="range" min="0.4" max="2.0" step="0.1" value="1.0" /&gt;
-      &lt;/div&gt;
-      &lt;div class="toggle-row"&gt;
-        &lt;span&gt;Color Vibrance&lt;/span&gt;
-        &lt;label class="switch"&gt;&lt;input id="vibrance-toggle" type="checkbox" checked /&gt;&lt;span class="slider"&gt;&lt;/span&gt;&lt;/label&gt;
-      &lt;/div&gt;
-      &lt;div class="toggle-row"&gt;
-        &lt;span&gt;Fireflies&lt;/span&gt;
-        &lt;label class="switch"&gt;&lt;input id="fireflies-toggle" type="checkbox" checked /&gt;&lt;span class="slider"&gt;&lt;/span&gt;&lt;/label&gt;
-      &lt;/div&gt;
-      &lt;button class="action-btn" id="replay-btn"&gt;Replay Cinematic Intro&lt;/button&gt;
-    &lt;/div&gt;
-  &lt;/aside&gt;
-  &lt;script type="module"&gt;
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="status-pill">Loading 12345.png…</div>
+  <div id="title-badge">
+    <h1>Botanical Heart Mosaic</h1>
+    <p id="flower-stats">64×64 Heart Grid • Interactive Meadow</p>
+  </div>
+  <aside id="studio-panel">
+    <div class="panel-header">
+      <span class="panel-title">Garden Studio</span>
+      <button id="collapse-btn" title="Toggle Panel">−</button>
+    </div>
+    <div class="panel-body">
+      <div class="control-group">
+        <div class="control-label"><span>Camera Preset</span></div>
+        <div class="preset-row">
+          <button class="preset-btn" data-preset="overhead">Overhead</button>
+          <button class="preset-btn" data-preset="meadow">Meadow</button>
+          <button class="preset-btn active" data-preset="orbit">Orbit</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>Breeze Strength</span><span class="control-value" id="breeze-val">1.0x</span></div>
+        <input id="breeze-slider" type="range" min="0" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>Bloom Height</span><span class="control-value" id="height-val">1.0x</span></div>
+        <input id="height-slider" type="range" min="0.4" max="2.0" step="0.1" value="1.0" />
+      </div>
+      <div class="toggle-row">
+        <span>Color Vibrance</span>
+        <label class="switch"><input id="vibrance-toggle" type="checkbox" checked /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>Fireflies</span>
+        <label class="switch"><input id="fireflies-toggle" type="checkbox" checked /><span class="slider"></span></label>
+      </div>
+      <button class="action-btn" id="replay-btn">Replay Cinematic Intro</button>
+    </div>
+  </aside>
+  <script type="module">
     import * as THREE from "three";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
     const GRID = 64;
-    const TOTAL_CELLS = GRID * GRID; // 4,096 grid samples
+    const TOTAL_CELLS = GRID * GRID;
     const PETALS_PER_FLOWER = 6;
     const SPACING = 0.85;
     const HALF_EXTENT = (GRID - 1) * SPACING * 0.5;
 
-    // Heart-shape mask over the 64x64 grid: (x^2 + y^2 - 1)^3 - x^2 * y^3 &lt;= 0
+    // Heart-shape mask: (x^2 + y^2 - 1)^3 - x^2 * y^3 <= 0
     function isInsideHeart(col, row) {
       const nx = ((col + 0.5) / GRID - 0.5) * 2.45;
-      // Flip row so top of image corresponds to upper lobes (-Z) and tip points toward +Z
       const ny = (0.5 - (row + 0.5) / GRID) * 2.45 + 0.14;
       const a = nx * nx + ny * ny - 1.0;
-      return a * a * a - nx * nx * ny * ny * ny &lt;= 0.0;
+      return a * a * a - nx * nx * ny * ny * ny <= 0.0;
     }
 
     const activeCells = [];
-    for (let row = 0; row &lt; GRID; row++) {
-      for (let col = 0; col &lt; GRID; col++) {
+    for (let row = 0; row < GRID; row++) {
+      for (let col = 0; col < GRID; col++) {
         if (isInsideHeart(col, row)) {
           activeCells.push({
             gridIdx: row * GRID + col,
@@ -167,7 +173,7 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070d12);
-    scene.fog = new THREE.FogExp2(0x070d12, 0.0115);
+    scene.fog = new THREE.FogExp2(0x070d12, 0.009);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
     camera.position.set(0, 62, 14);
@@ -175,8 +181,9 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.38; // Boosted brightness
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -186,12 +193,13 @@
     controls.minDistance = 8;
     controls.maxDistance = 110;
 
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f291e, 1.35);
+    // Brighter studio lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1a3828, 1.85);
     scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.8);
+    const dirLight = new THREE.DirectionalLight(0xfffaf0, 2.2);
     dirLight.position.set(24, 48, 22);
     scene.add(dirLight);
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.85);
     rimLight.position.set(-28, 20, -24);
     scene.add(rimLight);
 
@@ -215,8 +223,8 @@
 
     const stemMat = new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 0.8 });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a723d, roughness: 0.75 });
-    const centerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: 0.35, roughness: 0.45 });
-    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.04 });
+    const centerMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xa16207, emissiveIntensity: 0.45, roughness: 0.4 });
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metalness: 0.02 });
 
     const stemMesh = new THREE.InstancedMesh(stemGeo, stemMat, COUNT);
     const leafMeshA = new THREE.InstancedMesh(leafGeo, leafMat, COUNT);
@@ -225,23 +233,23 @@
     const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, COUNT * PETALS_PER_FLOWER);
     scene.add(stemMesh, leafMeshA, leafMeshB, centerMesh, petalMesh);
 
-    const baseColors = new Array(COUNT).fill(null).map(() =&gt; new THREE.Color(0xf8fafc));
-    const vibrantColors = new Array(COUNT).fill(null).map(() =&gt; new THREE.Color(0xf8fafc));
+    const baseColors = new Array(COUNT).fill(null).map(() => new THREE.Color(0xf8fafc));
+    const vibrantColors = new Array(COUNT).fill(null).map(() => new THREE.Color(0xf8fafc));
     const baseHeights = new Float32Array(COUNT);
     const phaseOffsets = new Float32Array(COUNT);
     const rippleVelocity = new Float32Array(COUNT);
     const rippleOffset = new Float32Array(COUNT);
 
-    for (let i = 0; i &lt; COUNT; i++) {
+    for (let i = 0; i < COUNT; i++) {
       baseHeights[i] = 0.75 + Math.random() * 0.55;
       phaseOffsets[i] = Math.random() * Math.PI * 2;
     }
 
     function applyFlowerColors() {
       const color = new THREE.Color();
-      for (let i = 0; i &lt; COUNT; i++) {
+      for (let i = 0; i < COUNT; i++) {
         color.copy(state.vibrance ? vibrantColors[i] : baseColors[i]);
-        for (let p = 0; p &lt; PETALS_PER_FLOWER; p++) {
+        for (let p = 0; p < PETALS_PER_FLOWER; p++) {
           petalMesh.setColorAt(i * PETALS_PER_FLOWER + p, color);
         }
       }
@@ -251,7 +259,7 @@
     function loadMosaicImage(src) {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      img.onload = () =&gt; {
+      img.onload = () => {
         const canvas = document.createElement("canvas");
         canvas.width = GRID;
         canvas.height = GRID;
@@ -259,18 +267,19 @@
         ctx.drawImage(img, 0, 0, GRID, GRID);
         const { data } = ctx.getImageData(0, 0, GRID, GRID);
         const hsl = { h: 0, s: 0, l: 0 };
-        for (let i = 0; i &lt; COUNT; i++) {
+        for (let i = 0; i < COUNT; i++) {
           const px = activeCells[i].gridIdx * 4;
           const r = data[px] / 255;
           const g = data[px + 1] / 255;
           const b = data[px + 2] / 255;
-          const cBase = new THREE.Color(r, g, b);
+          const cBase = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
           baseColors[i].copy(cBase);
           cBase.getHSL(hsl);
+          // Brighter, punchier colors when Color Vibrance is on
           const cVib = new THREE.Color().setHSL(
             hsl.h,
-            Math.min(1, hsl.s * 1.45 + 0.08),
-            THREE.MathUtils.clamp(hsl.l * 1.08, 0.14, 0.92)
+            Math.min(1, hsl.s * 1.38 + 0.08),
+            THREE.MathUtils.clamp(hsl.l * 1.28 + 0.06, 0.22, 0.96)
           );
           vibrantColors[i].copy(cVib);
           const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -279,14 +288,14 @@
         applyFlowerColors();
         statusPill.textContent = "Loaded 12345.png — Heart Mosaic ready";
       };
-      img.onerror = () =&gt; {
-        for (let i = 0; i &lt; COUNT; i++) {
+      img.onerror = () => {
+        for (let i = 0; i < COUNT; i++) {
           const cell = activeCells[i];
           const u = (cell.x + HALF_EXTENT) / (HALF_EXTENT * 2);
           const v = (cell.z + HALF_EXTENT) / (HALF_EXTENT * 2);
-          const c = new THREE.Color().setHSL((u * 0.35 + v * 0.25) % 1, 0.55, 0.62);
+          const c = new THREE.Color().setHSL((u * 0.35 + v * 0.25) % 1, 0.65, 0.68);
           baseColors[i].copy(c);
-          vibrantColors[i].copy(c).offsetHSL(0, 0.25, 0.05);
+          vibrantColors[i].copy(c).offsetHSL(0, 0.22, 0.08);
         }
         applyFlowerColors();
         statusPill.textContent = "12345.png not found — Fallback heart meadow active";
@@ -294,13 +303,13 @@
       img.src = src;
     }
 
-    loadMosaicImage("12345.png");
+    loadMosaicImage("./12345.png");
 
     const FIREFLY_COUNT = 220;
     const fireflyGeo = new THREE.BufferGeometry();
     const fireflyPositions = new Float32Array(FIREFLY_COUNT * 3);
     const fireflySeeds = new Float32Array(FIREFLY_COUNT * 3);
-    for (let i = 0; i &lt; FIREFLY_COUNT; i++) {
+    for (let i = 0; i < FIREFLY_COUNT; i++) {
       fireflyPositions[i * 3] = (Math.random() - 0.5) * 64;
       fireflyPositions[i * 3 + 1] = 1.2 + Math.random() * 14;
       fireflyPositions[i * 3 + 2] = (Math.random() - 0.5) * 64;
@@ -310,7 +319,7 @@
     }
     fireflyGeo.setAttribute("position", new THREE.BufferAttribute(fireflyPositions, 3));
     const fireflyMat = new THREE.PointsMaterial({
-      color: 0xfef08a, size: 0.34, transparent: true, opacity: 0.88,
+      color: 0xfef08a, size: 0.34, transparent: true, opacity: 0.9,
       blending: THREE.AdditiveBlending, depthWrite: false,
     });
     const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
@@ -326,24 +335,24 @@
       pointer.y = -(clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
-        for (let i = 0; i &lt; COUNT; i++) {
+        for (let i = 0; i < COUNT; i++) {
           const dx = activeCells[i].x - hitPoint.x;
           const dz = activeCells[i].z - hitPoint.z;
           const distSq = dx * dx + dz * dz;
-          if (distSq &lt; 36) {
+          if (distSq < 36) {
             const impulse = (1 - Math.sqrt(distSq) / 6) * 1.6;
             rippleVelocity[i] += impulse;
           }
         }
       }
     }
-    window.addEventListener("pointermove", (e) =&gt; triggerRipple(e.clientX, e.clientY));
-    window.addEventListener("pointerdown", (e) =&gt; triggerRipple(e.clientX, e.clientY));
+    window.addEventListener("pointermove", (e) => triggerRipple(e.clientX, e.clientY));
+    window.addEventListener("pointerdown", (e) => triggerRipple(e.clientX, e.clientY));
 
     function setCameraPreset(name) {
       state.preset = name;
       state.playingIntro = false;
-      document.querySelectorAll(".preset-btn").forEach((btn) =&gt; {
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.preset === name);
       });
       if (name === "overhead") {
@@ -357,48 +366,48 @@
         state.targetLookAt.set(0, 0.5, 0);
       }
     }
-    document.querySelectorAll(".preset-btn").forEach((btn) =&gt; {
-      btn.addEventListener("click", () =&gt; setCameraPreset(btn.dataset.preset));
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setCameraPreset(btn.dataset.preset));
     });
 
     const studioPanel = document.getElementById("studio-panel");
     const collapseBtn = document.getElementById("collapse-btn");
-    collapseBtn.addEventListener("click", () =&gt; {
+    collapseBtn.addEventListener("click", () => {
       const collapsed = studioPanel.classList.toggle("collapsed");
       collapseBtn.textContent = collapsed ? "+" : "−";
     });
 
     const breezeSlider = document.getElementById("breeze-slider");
     const breezeVal = document.getElementById("breeze-val");
-    breezeSlider.addEventListener("input", (e) =&gt; {
+    breezeSlider.addEventListener("input", (e) => {
       state.breeze = parseFloat(e.target.value);
       breezeVal.textContent = state.breeze.toFixed(1) + "x";
     });
 
     const heightSlider = document.getElementById("height-slider");
     const heightVal = document.getElementById("height-val");
-    heightSlider.addEventListener("input", (e) =&gt; {
+    heightSlider.addEventListener("input", (e) => {
       state.heightScale = parseFloat(e.target.value);
       heightVal.textContent = state.heightScale.toFixed(1) + "x";
     });
 
-    document.getElementById("vibrance-toggle").addEventListener("change", (e) =&gt; {
+    document.getElementById("vibrance-toggle").addEventListener("change", (e) => {
       state.vibrance = e.target.checked;
       applyFlowerColors();
     });
 
-    document.getElementById("fireflies-toggle").addEventListener("change", (e) =&gt; {
+    document.getElementById("fireflies-toggle").addEventListener("change", (e) => {
       state.fireflies = e.target.checked;
       fireflies.visible = state.fireflies;
     });
 
-    document.getElementById("replay-btn").addEventListener("click", () =&gt; {
+    document.getElementById("replay-btn").addEventListener("click", () => {
       state.introProgress = 0;
       setCameraPreset("orbit");
       state.playingIntro = true;
     });
 
-    window.addEventListener("resize", () =&gt; {
+    window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -419,7 +428,7 @@
         const ease = 1 - Math.pow(1 - state.introProgress, 3);
         camera.position.lerpVectors(new THREE.Vector3(0, 66, 8), state.targetCamPos, ease);
         controls.target.lerp(state.targetLookAt, 0.08);
-        if (state.introProgress &gt;= 1) state.playingIntro = false;
+        if (state.introProgress >= 1) state.playingIntro = false;
       } else {
         camera.position.lerp(state.targetCamPos, 0.05);
         controls.target.lerp(state.targetLookAt, 0.07);
@@ -431,7 +440,7 @@
       }
       controls.update();
 
-      for (let i = 0; i &lt; COUNT; i++) {
+      for (let i = 0; i < COUNT; i++) {
         const x = activeCells[i].x;
         const z = activeCells[i].z;
 
@@ -468,7 +477,7 @@
         headDummy.updateMatrix();
         centerMesh.setMatrixAt(i, headDummy.matrix);
 
-        for (let p = 0; p &lt; PETALS_PER_FLOWER; p++) {
+        for (let p = 0; p < PETALS_PER_FLOWER; p++) {
           const pAngle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + phase * 0.2;
           petalDummy.position.set(topX, topY, topZ);
           petalDummy.rotation.set(bendZ * 0.8, pAngle, -bendX * 0.8 + 0.16);
@@ -486,7 +495,7 @@
 
       if (state.fireflies) {
         const posAttr = fireflyGeo.attributes.position;
-        for (let i = 0; i &lt; FIREFLY_COUNT; i++) {
+        for (let i = 0; i < FIREFLY_COUNT; i++) {
           const sx = fireflySeeds[i * 3];
           const sy = fireflySeeds[i * 3 + 1];
           const sz = fireflySeeds[i * 3 + 2];
@@ -502,6 +511,6 @@
     }
 
     animate();
-  &lt;/script&gt;
-&lt;/body&gt;
-&lt;/html&gt;
+  </script>
+</body>
+</html>
