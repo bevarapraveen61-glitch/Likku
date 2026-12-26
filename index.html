@@ -366,7 +366,7 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    const IMAGE_FILE = './1234.png';
+    const IMAGE_FILE = './12345.png';
     const GRID_SIZE = 64;
     const TOTAL_FLOWERS = GRID_SIZE * GRID_SIZE;
     const SPACING = 0.56;
@@ -690,7 +690,7 @@
       applyCanvasData(label);
     }
 
-    // Procedural Sunset Mosaic fallback if ./1234.png is unavailable
+    // Procedural Sunset Mosaic fallback if ./12345.png is unavailable
     function applyFallbackArtwork() {
       const ctx = sampleCtx;
       const grad = ctx.createLinearGradient(0, 0, 0, GRID_SIZE);
@@ -737,13 +737,13 @@
       ctx.arc(48, 54, 4, 0, Math.PI * 2);
       ctx.fill();
 
-      applyCanvasData('1234.png not found — showing Sunset Fallback');
+      applyCanvasData('12345.png not found — showing Sunset Fallback');
     }
 
-    // Load ./1234.png directly
+    // Load ./12345.png directly
     const initialImg = new Image();
     initialImg.crossOrigin = 'anonymous';
-    initialImg.onload = () => applyPhotoToGarden(initialImg, 'Loaded 1234.png — Mosaic ready');
+    initialImg.onload = () => applyPhotoToGarden(initialImg, 'Loaded 12345.png — Mosaic ready');
     initialImg.onerror = () => applyFallbackArtwork();
     initialImg.src = IMAGE_FILE;
 
