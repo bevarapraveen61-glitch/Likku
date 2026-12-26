@@ -1,974 +1,507 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Flower Garden — Botanical Mosaic</title>
-  <style>
-    :root {
-      --glass-bg: rgba(13, 18, 28, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.12);
-      --text-main: #f0f4f8;
-      --text-muted: #94a3b8;
-      --accent: #f5c542;
-      --accent-soft: rgba(245, 197, 66, 0.18);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8" /&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0" /&gt;
+  &lt;title&gt;3D Flower Garden — Botanical Heart Mosaic&lt;/title&gt;
+  &lt;style&gt;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #070b12;
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      touch-action: none;
-      -webkit-font-smoothing: antialiased;
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070d12;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f3f4f6; user-select: none;
     }
-
-    #canvas-container {
-      width: 100%;
-      height: 100%;
-      display: block;
+    #canvas-container { position: fixed; inset: 0; }
+    #title-badge {
+      position: fixed; left: 20px; bottom: 20px; z-index: 10;
+      pointer-events: none; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
     }
-
-    /* Status Pill */
-    #status {
-      position: fixed;
-      top: 18px;
-      left: 18px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 16px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.01em;
-      pointer-events: none;
-      z-index: 20;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-      transition: opacity 0.8s ease, transform 0.6s ease;
+    #title-badge h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.02em; color: #f9fafb; }
+    #title-badge p { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+    #status-pill {
+      position: fixed; left: 20px; top: 20px; z-index: 10;
+      background: rgba(13, 18, 26, 0.78); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px;
+      padding: 6px 14px; font-size: 12px; color: #d1d5db;
     }
-
-    #status .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
-      animation: pulse 1.8s infinite ease-in-out;
+    #studio-panel {
+      position: fixed; top: 20px; right: 20px; width: 268px; z-index: 20;
+      background: rgba(13, 18, 26, 0.84); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px;
+      padding: 14px 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.8); }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .panel-title { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #9ca3af; text-transform: uppercase; }
+    #collapse-btn {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06);
+      color: #e5e7eb; cursor: pointer; font-size: 14px; line-height: 1;
     }
-
-    /* Title Badge */
-    #brand {
-      position: fixed;
-      bottom: 20px;
-      left: 20px;
-      z-index: 15;
-      pointer-events: none;
-      user-select: none;
+    #studio-panel.collapsed .panel-body { display: none; }
+    #studio-panel.collapsed .panel-header { margin-bottom: 0; }
+    .control-group { margin-bottom: 12px; }
+    .control-label { display: flex; justify-content: space-between; font-size: 12px; color: #d1d5db; margin-bottom: 6px; }
+    .control-value { color: #facc15; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .preset-btn {
+      padding: 6px 4px; border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.05);
+      color: #e5e7eb; font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.18s ease;
     }
-
-    #brand h1 {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+    .preset-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .preset-btn.active { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #7dd3fc; }
+    input[type="range"] { width: 100%; accent-color: #facc15; cursor: pointer; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 12px; color: #d1d5db; }
+    .switch { position: relative; display: inline-block; width: 38px; height: 20px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; cursor: pointer; background: rgba(255, 255, 255, 0.16); border-radius: 999px; transition: 0.2s; }
+    .slider::before { content: ""; position: absolute; height: 14px; width: 14px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    input:checked + .slider { background: #eab308; }
+    input:checked + .slider::before { transform: translateX(18px); }
+    .action-btn {
+      width: 100%; padding: 8px 10px; margin-top: 4px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.08);
+      color: #f9fafb; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 0.18s ease;
     }
-
-    #brand p {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    /* Glassmorphic Studio Panel */
-    #panel {
-      position: fixed;
-      top: 18px;
-      right: 18px;
-      width: 264px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--glass-border);
-      border-radius: 16px;
-      padding: 14px;
-      z-index: 20;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
-      transition: width 0.25s ease, padding 0.25s ease;
-    }
-
-    #panel.collapsed {
-      width: auto;
-      padding: 10px 14px;
-    }
-
-    #panel.collapsed .panel-body {
-      display: none;
-    }
-
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .panel-title {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-    }
-
-    #toggle-panel {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text-main);
-      border-radius: 8px;
-      width: 26px;
-      height: 26px;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      font-size: 14px;
-      transition: background 0.2s;
-    }
-
-    #toggle-panel:hover {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .panel-body {
-      margin-top: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .control-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-
-    .control-label span.val {
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
-      outline: none;
-      cursor: pointer;
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px rgba(245, 197, 66, 0.65);
-      border: 2px solid #0d121c;
-    }
-
-    .btn-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .btn {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-main);
-      padding: 7px 8px;
-      border-radius: 9px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.25);
-    }
-
-    .btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .btn-full {
-      width: 100%;
-      padding: 9px 10px;
-      font-size: 12px;
-    }
-
-    .toggle-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-
-    .switch {
-      position: relative;
-      width: 36px;
-      height: 20px;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.2s;
-      border: none;
-    }
-
-    .switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.2s;
-    }
-
-    .switch.on {
-      background: var(--accent);
-    }
-
-    .switch.on::after {
-      transform: translateX(16px);
-      background: #0d121c;
-    }
-
-    @media (max-width: 640px) {
-      #panel {
-        top: auto;
-        bottom: 16px;
-        right: 16px;
-        width: 240px;
-      }
-      #brand {
-        bottom: 18px;
-        left: 16px;
-      }
-      #brand p {
-        display: none;
-      }
-    }
-  </style>
-  <script type="importmap">
+    .action-btn:hover { background: rgba(255, 255, 255, 0.16); }
+  &lt;/style&gt;
+  &lt;script type="importmap"&gt;
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+        "three": "https://unpkg.com/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.164.1/examples/jsm/"
       }
     }
-  </script>
-</head>
-<body>
-  <div id="status">
-    <span class="dot"></span>
-    <span id="status-text">Planting 4,096 blooms...</span>
-  </div>
+  &lt;/script&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="canvas-container"&gt;&lt;/div&gt;
+  &lt;div id="status-pill"&gt;Loading 12345.png…&lt;/div&gt;
+  &lt;div id="title-badge"&gt;
+    &lt;h1&gt;Botanical Heart Mosaic&lt;/h1&gt;
+    &lt;p id="flower-stats"&gt;4,096 Grid Cells • Heart Garden • Interactive Meadow&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;aside id="studio-panel"&gt;
+    &lt;div class="panel-header"&gt;
+      &lt;span class="panel-title"&gt;Garden Studio&lt;/span&gt;
+      &lt;button id="collapse-btn" title="Toggle Panel"&gt;−&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class="panel-body"&gt;
+      &lt;div class="control-group"&gt;
+        &lt;div class="control-label"&gt;&lt;span&gt;Camera Preset&lt;/span&gt;&lt;/div&gt;
+        &lt;div class="preset-row"&gt;
+          &lt;button class="preset-btn" data-preset="overhead"&gt;Overhead&lt;/button&gt;
+          &lt;button class="preset-btn" data-preset="meadow"&gt;Meadow&lt;/button&gt;
+          &lt;button class="preset-btn active" data-preset="orbit"&gt;Orbit&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class="control-group"&gt;
+        &lt;div class="control-label"&gt;&lt;span&gt;Breeze Strength&lt;/span&gt;&lt;span class="control-value" id="breeze-val"&gt;1.0x&lt;/span&gt;&lt;/div&gt;
+        &lt;input id="breeze-slider" type="range" min="0" max="2.5" step="0.1" value="1.0" /&gt;
+      &lt;/div&gt;
+      &lt;div class="control-group"&gt;
+        &lt;div class="control-label"&gt;&lt;span&gt;Bloom Height&lt;/span&gt;&lt;span class="control-value" id="height-val"&gt;1.0x&lt;/span&gt;&lt;/div&gt;
+        &lt;input id="height-slider" type="range" min="0.4" max="2.0" step="0.1" value="1.0" /&gt;
+      &lt;/div&gt;
+      &lt;div class="toggle-row"&gt;
+        &lt;span&gt;Color Vibrance&lt;/span&gt;
+        &lt;label class="switch"&gt;&lt;input id="vibrance-toggle" type="checkbox" checked /&gt;&lt;span class="slider"&gt;&lt;/span&gt;&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;div class="toggle-row"&gt;
+        &lt;span&gt;Fireflies&lt;/span&gt;
+        &lt;label class="switch"&gt;&lt;input id="fireflies-toggle" type="checkbox" checked /&gt;&lt;span class="slider"&gt;&lt;/span&gt;&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;button class="action-btn" id="replay-btn"&gt;Replay Cinematic Intro&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/aside&gt;
+  &lt;script type="module"&gt;
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-  <div id="brand">
-    <h1>Botanical Mosaic</h1>
-    <p>4,096 Flowers • 24,576 Petals • Interactive Meadow</p>
-  </div>
-
-  <aside id="panel">
-    <div class="panel-header">
-      <span class="panel-title">Garden Studio</span>
-      <button id="toggle-panel" title="Collapse/Expand">−</button>
-    </div>
-    <div class="panel-body">
-      <div class="control-group">
-        <div class="control-label"><span>Camera Preset</span></div>
-        <div class="btn-grid">
-          <button class="btn" id="cam-overhead">Overhead</button>
-          <button class="btn" id="cam-meadow">Meadow</button>
-          <button class="btn" id="cam-orbit">Orbit</button>
-        </div>
-      </div>
-
-      <div class="control-group">
-        <div class="control-label">
-          <span>Breeze Strength</span>
-          <span class="val" id="wind-val">1.0x</span>
-        </div>
-        <input type="range" id="wind-slider" min="0" max="2.5" step="0.1" value="1.0" />
-      </div>
-
-      <div class="control-group">
-        <div class="control-label">
-          <span>Bloom Height</span>
-          <span class="val" id="height-val">1.0x</span>
-        </div>
-        <input type="range" id="height-slider" min="0.5" max="1.8" step="0.05" value="1.0" />
-      </div>
-
-      <div class="toggle-row">
-        <span>Color Vibrance</span>
-        <button class="switch on" id="toggle-vibrance" aria-label="Toggle Vibrance"></button>
-      </div>
-
-      <div class="toggle-row">
-        <span>Fireflies</span>
-        <button class="switch on" id="toggle-fireflies" aria-label="Toggle Fireflies"></button>
-      </div>
-
-      <button class="btn btn-full" id="btn-replay">Replay Cinematic Intro</button>
-    </div>
-  </aside>
-
-  <div id="canvas-container"></div>
-
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    const IMAGE_FILE = './12345.png';
-    const GRID_SIZE = 64;
-    const TOTAL_FLOWERS = GRID_SIZE * GRID_SIZE;
-    const SPACING = 0.56;
+    const GRID = 64;
+    const TOTAL_CELLS = GRID * GRID; // 4,096 grid samples
     const PETALS_PER_FLOWER = 6;
-    const gridWorldSize = GRID_SIZE * SPACING;
+    const SPACING = 0.85;
+    const HALF_EXTENT = (GRID - 1) * SPACING * 0.5;
 
-    const statusEl = document.getElementById('status');
-    const statusText = document.getElementById('status-text');
-    const container = document.getElementById('canvas-container');
+    // Heart-shape mask over the 64x64 grid: (x^2 + y^2 - 1)^3 - x^2 * y^3 &lt;= 0
+    function isInsideHeart(col, row) {
+      const nx = ((col + 0.5) / GRID - 0.5) * 2.45;
+      // Flip row so top of image corresponds to upper lobes (-Z) and tip points toward +Z
+      const ny = (0.5 - (row + 0.5) / GRID) * 2.45 + 0.14;
+      const a = nx * nx + ny * ny - 1.0;
+      return a * a * a - nx * nx * ny * ny * ny &lt;= 0.0;
+    }
 
-    function setStatus(text, autoHide = false) {
-      statusText.textContent = text;
-      statusEl.style.opacity = '1';
-      statusEl.style.transform = 'translateY(0)';
-      if (autoHide) {
-        clearTimeout(setStatus._timer);
-        setStatus._timer = setTimeout(() => {
-          statusEl.style.opacity = '0';
-          statusEl.style.transform = 'translateY(-8px)';
-        }, 3200);
+    const activeCells = [];
+    for (let row = 0; row &lt; GRID; row++) {
+      for (let col = 0; col &lt; GRID; col++) {
+        if (isInsideHeart(col, row)) {
+          activeCells.push({
+            gridIdx: row * GRID + col,
+            x: col * SPACING - HALF_EXTENT,
+            z: row * SPACING - HALF_EXTENT,
+          });
+        }
       }
     }
+    const COUNT = activeCells.length;
+    document.getElementById("flower-stats").textContent =
+      COUNT.toLocaleString() + " Heart Flowers (" + TOTAL_CELLS.toLocaleString() + " Grid) • " + (COUNT * PETALS_PER_FLOWER).toLocaleString() + " Petals";
 
-    // Scene & Atmospheric Fog
+    const state = {
+      preset: "orbit",
+      breeze: 1.0,
+      heightScale: 1.0,
+      vibrance: true,
+      fireflies: true,
+      introProgress: 0,
+      playingIntro: true,
+      targetCamPos: new THREE.Vector3(0, 26, 36),
+      targetLookAt: new THREE.Vector3(0, 0, 0),
+    };
+
+    const container = document.getElementById("canvas-container");
+    const statusPill = document.getElementById("status-pill");
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070b12);
-    scene.fog = new THREE.FogExp2(0x070b12, 0.0115);
+    scene.background = new THREE.Color(0x070d12);
+    scene.fog = new THREE.FogExp2(0x070d12, 0.0115);
 
-    const camera = new THREE.PerspectiveCamera(
-      44,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      350
-    );
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
+    camera.position.set(0, 62, 14);
 
-    function getOverheadHeight() {
-      const aspect = window.innerWidth / window.innerHeight;
-      const fovRad = THREE.MathUtils.degToRad(camera.fov);
-      const fitHeight = (gridWorldSize / 2) / Math.tan(fovRad / 2);
-      const fitWidth = fitHeight / Math.min(aspect, 1);
-      return Math.max(fitHeight, fitWidth) * 1.1;
-    }
-
-    const startCamPos = new THREE.Vector3(7.5, 4.8, 12.5);
-    const startLookAt = new THREE.Vector3(0, 0.35, 0);
-    const endCamPos = new THREE.Vector3(0, getOverheadHeight(), 0.001);
-    const endLookAt = new THREE.Vector3(0, 0, 0);
-
-    camera.position.copy(startCamPos);
-
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.055;
-    controls.maxPolarAngle = Math.PI * 0.485;
-    controls.minDistance = 3.5;
-    controls.maxDistance = 135;
-    controls.target.copy(startLookAt);
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 8;
+    controls.maxDistance = 110;
 
-    // State
-    let autoZoomActive = true;
-    let cameraLerpActive = false;
-    let cameraLerpStart = 0;
-    let cameraLerpDuration = 2.0;
-    let lerpFromPos = new THREE.Vector3();
-    let lerpToPos = new THREE.Vector3();
-    let lerpFromTarget = new THREE.Vector3();
-    let lerpToTarget = new THREE.Vector3();
-    let showcaseOrbit = false;
-    let windStrength = 1.0;
-    let heightScale = 1.0;
-    let vibranceOn = true;
-    let firefliesOn = true;
-
-    controls.addEventListener('start', () => {
-      autoZoomActive = false;
-      cameraLerpActive = false;
-      showcaseOrbit = false;
-      document.getElementById('cam-orbit').classList.remove('active');
-    });
-
-    // Studio Lighting
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1b2e22, 1.35);
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f291e, 1.35);
     scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.8);
-    sunLight.position.set(18, 36, 14);
-    scene.add(sunLight);
-
-    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.75);
-    rimLight.position.set(-20, 14, -22);
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.8);
+    dirLight.position.set(24, 48, 22);
+    scene.add(dirLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+    rimLight.position.set(-28, 20, -24);
     scene.add(rimLight);
 
-    // Procedural Mossy Ground Texture
-    function createGroundTexture() {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 512;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#09110d';
-      ctx.fillRect(0, 0, 512, 512);
-
-      for (let i = 0; i < 6000; i++) {
-        const x = Math.random() * 512;
-        const y = Math.random() * 512;
-        const r = Math.random() * 2.2 + 0.4;
-        const shade = Math.random() * 18;
-        ctx.fillStyle = `rgba(${10 + shade}, ${22 + shade * 1.4}, ${14 + shade}, 0.55)`;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(8, 8);
-      return tex;
-    }
-
-    const groundGeo = new THREE.PlaneGeometry(gridWorldSize + 24, gridWorldSize + 24);
-    const groundMat = new THREE.MeshStandardMaterial({
-      map: createGroundTexture(),
-      roughness: 0.96,
-      metalness: 0.02
-    });
+    const groundGeo = new THREE.PlaneGeometry(180, 180);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x0d1f18, roughness: 0.95, metalness: 0.05 });
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.02;
     scene.add(ground);
 
-    // Subtle wooden border frame
-    const frameGeo = new THREE.BoxGeometry(gridWorldSize + 1.4, 0.16, gridWorldSize + 1.4);
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x161d24, roughness: 0.8 });
-    const frame = new THREE.Mesh(frameGeo, frameMat);
-    frame.position.y = -0.07;
-    scene.add(frame);
-
-    // Sculpted Botanical Geometries
-    const stemGeo = new THREE.CylinderGeometry(0.017, 0.03, 1, 6);
+    const stemGeo = new THREE.CylinderGeometry(0.032, 0.048, 1.0, 6);
     stemGeo.translate(0, 0.5, 0);
-    const stemMat = new THREE.MeshStandardMaterial({
-      color: 0x26593f,
-      roughness: 0.82,
-      metalness: 0.04
-    });
+    const leafGeo = new THREE.SphereGeometry(0.14, 7, 5);
+    leafGeo.scale(1.6, 0.25, 0.7);
+    leafGeo.translate(0.18, 0.35, 0);
+    const centerGeo = new THREE.SphereGeometry(0.13, 10, 8);
+    centerGeo.scale(1, 0.55, 1);
+    const petalGeo = new THREE.SphereGeometry(0.18, 8, 6);
+    petalGeo.scale(1.45, 0.16, 0.62);
+    petalGeo.translate(0.24, 0, 0);
 
-    // Small leaf attached along each stem
-    const leafShape = new THREE.Shape();
-    leafShape.moveTo(0, 0);
-    leafShape.bezierCurveTo(0.045, 0.03, 0.055, 0.11, 0, 0.16);
-    leafShape.bezierCurveTo(-0.055, 0.11, -0.045, 0.03, 0, 0);
-    const leafGeo = new THREE.ShapeGeometry(leafShape, 4);
-    leafGeo.rotateX(-Math.PI / 2.6);
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x2d6a4f,
-      roughness: 0.72,
-      side: THREE.DoubleSide
-    });
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x1e5631, roughness: 0.8 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a723d, roughness: 0.75 });
+    const centerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0x854d0e, emissiveIntensity: 0.35, roughness: 0.45 });
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0.04 });
 
-    // Domed golden center
-    const centerGeo = new THREE.SphereGeometry(0.06, 8, 6);
-    centerGeo.scale(1, 0.52, 1);
-    const centerMat = new THREE.MeshStandardMaterial({
-      color: 0xf4c95d,
-      emissive: 0x5c3d00,
-      emissiveIntensity: 0.25,
-      roughness: 0.55
-    });
+    const stemMesh = new THREE.InstancedMesh(stemGeo, stemMat, COUNT);
+    const leafMeshA = new THREE.InstancedMesh(leafGeo, leafMat, COUNT);
+    const leafMeshB = new THREE.InstancedMesh(leafGeo, leafMat, COUNT);
+    const centerMesh = new THREE.InstancedMesh(centerGeo, centerMat, COUNT);
+    const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, COUNT * PETALS_PER_FLOWER);
+    scene.add(stemMesh, leafMeshA, leafMeshB, centerMesh, petalMesh);
 
-    // Cupped organic petal geometry
-    const petalShape = new THREE.Shape();
-    petalShape.moveTo(0, 0);
-    petalShape.bezierCurveTo(0.10, 0.06, 0.125, 0.22, 0, 0.31);
-    petalShape.bezierCurveTo(-0.125, 0.22, -0.10, 0.06, 0, 0);
-    const petalGeo = new THREE.ShapeGeometry(petalShape, 7);
-    petalGeo.rotateX(-Math.PI / 2);
+    const baseColors = new Array(COUNT).fill(null).map(() =&gt; new THREE.Color(0xf8fafc));
+    const vibrantColors = new Array(COUNT).fill(null).map(() =&gt; new THREE.Color(0xf8fafc));
+    const baseHeights = new Float32Array(COUNT);
+    const phaseOffsets = new Float32Array(COUNT);
+    const rippleVelocity = new Float32Array(COUNT);
+    const rippleOffset = new Float32Array(COUNT);
 
-    // Give petals a delicate upward cup curve
-    const posAttr = petalGeo.attributes.position;
-    for (let i = 0; i < posAttr.count; i++) {
-      const x = posAttr.getX(i);
-      const z = posAttr.getZ(i);
-      const dist = Math.hypot(x, z);
-      const lift = Math.pow(dist, 1.55) * 0.22 + Math.abs(x) * 0.12;
-      posAttr.setY(i, lift);
-    }
-    petalGeo.computeVertexNormals();
-
-    const petalMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      roughness: 0.52,
-      metalness: 0.02,
-      sheen: 0.65,
-      sheenRoughness: 0.45,
-      side: THREE.DoubleSide
-    });
-
-    const stemMesh = new THREE.InstancedMesh(stemGeo, stemMat, TOTAL_FLOWERS);
-    const leafMesh = new THREE.InstancedMesh(leafGeo, leafMat, TOTAL_FLOWERS);
-    const centerMesh = new THREE.InstancedMesh(centerGeo, centerMat, TOTAL_FLOWERS);
-    const petalMesh = new THREE.InstancedMesh(
-      petalGeo,
-      petalMat,
-      TOTAL_FLOWERS * PETALS_PER_FLOWER
-    );
-
-    const defaultColor = new THREE.Color(0x283344);
-    for (let i = 0; i < TOTAL_FLOWERS * PETALS_PER_FLOWER; i++) {
-      petalMesh.setColorAt(i, defaultColor);
+    for (let i = 0; i &lt; COUNT; i++) {
+      baseHeights[i] = 0.75 + Math.random() * 0.55;
+      phaseOffsets[i] = Math.random() * Math.PI * 2;
     }
 
-    scene.add(stemMesh);
-    scene.add(leafMesh);
-    scene.add(centerMesh);
-    scene.add(petalMesh);
-
-    // Drifting Fireflies
-    const fireflyCount = 240;
-    const fireflyPositions = new Float32Array(fireflyCount * 3);
-    const fireflyPhases = new Float32Array(fireflyCount);
-    for (let i = 0; i < fireflyCount; i++) {
-      fireflyPositions[i * 3] = (Math.random() - 0.5) * (gridWorldSize + 6);
-      fireflyPositions[i * 3 + 1] = 0.7 + Math.random() * 6.5;
-      fireflyPositions[i * 3 + 2] = (Math.random() - 0.5) * (gridWorldSize + 6);
-      fireflyPhases[i] = Math.random() * Math.PI * 2;
+    function applyFlowerColors() {
+      const color = new THREE.Color();
+      for (let i = 0; i &lt; COUNT; i++) {
+        color.copy(state.vibrance ? vibrantColors[i] : baseColors[i]);
+        for (let p = 0; p &lt; PETALS_PER_FLOWER; p++) {
+          petalMesh.setColorAt(i * PETALS_PER_FLOWER + p, color);
+        }
+      }
+      if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
     }
+
+    function loadMosaicImage(src) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () =&gt; {
+        const canvas = document.createElement("canvas");
+        canvas.width = GRID;
+        canvas.height = GRID;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, GRID, GRID);
+        const { data } = ctx.getImageData(0, 0, GRID, GRID);
+        const hsl = { h: 0, s: 0, l: 0 };
+        for (let i = 0; i &lt; COUNT; i++) {
+          const px = activeCells[i].gridIdx * 4;
+          const r = data[px] / 255;
+          const g = data[px + 1] / 255;
+          const b = data[px + 2] / 255;
+          const cBase = new THREE.Color(r, g, b);
+          baseColors[i].copy(cBase);
+          cBase.getHSL(hsl);
+          const cVib = new THREE.Color().setHSL(
+            hsl.h,
+            Math.min(1, hsl.s * 1.45 + 0.08),
+            THREE.MathUtils.clamp(hsl.l * 1.08, 0.14, 0.92)
+          );
+          vibrantColors[i].copy(cVib);
+          const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          baseHeights[i] = 0.65 + lum * 0.85;
+        }
+        applyFlowerColors();
+        statusPill.textContent = "Loaded 12345.png — Heart Mosaic ready";
+      };
+      img.onerror = () =&gt; {
+        for (let i = 0; i &lt; COUNT; i++) {
+          const cell = activeCells[i];
+          const u = (cell.x + HALF_EXTENT) / (HALF_EXTENT * 2);
+          const v = (cell.z + HALF_EXTENT) / (HALF_EXTENT * 2);
+          const c = new THREE.Color().setHSL((u * 0.35 + v * 0.25) % 1, 0.55, 0.62);
+          baseColors[i].copy(c);
+          vibrantColors[i].copy(c).offsetHSL(0, 0.25, 0.05);
+        }
+        applyFlowerColors();
+        statusPill.textContent = "12345.png not found — Fallback heart meadow active";
+      };
+      img.src = src;
+    }
+
+    loadMosaicImage("12345.png");
+
+    const FIREFLY_COUNT = 220;
     const fireflyGeo = new THREE.BufferGeometry();
-    fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPositions, 3));
+    const fireflyPositions = new Float32Array(FIREFLY_COUNT * 3);
+    const fireflySeeds = new Float32Array(FIREFLY_COUNT * 3);
+    for (let i = 0; i &lt; FIREFLY_COUNT; i++) {
+      fireflyPositions[i * 3] = (Math.random() - 0.5) * 64;
+      fireflyPositions[i * 3 + 1] = 1.2 + Math.random() * 14;
+      fireflyPositions[i * 3 + 2] = (Math.random() - 0.5) * 64;
+      fireflySeeds[i * 3] = Math.random() * Math.PI * 2;
+      fireflySeeds[i * 3 + 1] = 0.4 + Math.random() * 0.8;
+      fireflySeeds[i * 3 + 2] = Math.random() * Math.PI * 2;
+    }
+    fireflyGeo.setAttribute("position", new THREE.BufferAttribute(fireflyPositions, 3));
     const fireflyMat = new THREE.PointsMaterial({
-      color: 0xffe28a,
-      size: 0.22,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      color: 0xfef08a, size: 0.34, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, depthWrite: false,
     });
     const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
     scene.add(fireflies);
 
-    // Flower Data
-    const flowers = [];
-    const offset = ((GRID_SIZE - 1) * SPACING) / 2;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-99, -99);
+    const hitPoint = new THREE.Vector3();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.8);
 
-    for (let row = 0; row < GRID_SIZE; row++) {
-      for (let col = 0; col < GRID_SIZE; col++) {
-        const x = col * SPACING - offset;
-        const z = row * SPACING - offset;
-        const seed = Math.sin(row * 12.9898 + col * 78.233) * 43758.5453;
-        const rand = seed - Math.floor(seed);
-
-        flowers.push({
-          x,
-          z,
-          phase: rand * Math.PI * 2,
-          leafAngle: rand * Math.PI * 2,
-          baseHeight: 0.42 + rand * 0.22,
-          scale: 0.92 + rand * 0.2,
-          currentColor: defaultColor.clone(),
-          rawColor: defaultColor.clone(),
-          targetColor: defaultColor.clone(),
-          ripple: 0
-        });
-      }
-    }
-
-    // Color vibrance helper
-    const hsl = { h: 0, s: 0, l: 0 };
-    function updateTargetColors() {
-      for (let i = 0; i < TOTAL_FLOWERS; i++) {
-        const f = flowers[i];
-        f.targetColor.copy(f.rawColor);
-        if (vibranceOn) {
-          f.targetColor.getHSL(hsl);
-          hsl.s = Math.min(1, hsl.s * 1.24);
-          hsl.l = THREE.MathUtils.clamp(hsl.l * 1.06, 0.04, 0.92);
-          f.targetColor.setHSL(hsl.h, hsl.s, hsl.l);
+    function triggerRipple(clientX, clientY) {
+      pointer.x = (clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+        for (let i = 0; i &lt; COUNT; i++) {
+          const dx = activeCells[i].x - hitPoint.x;
+          const dz = activeCells[i].z - hitPoint.z;
+          const distSq = dx * dx + dz * dz;
+          if (distSq &lt; 36) {
+            const impulse = (1 - Math.sqrt(distSq) / 6) * 1.6;
+            rippleVelocity[i] += impulse;
+          }
         }
       }
     }
+    window.addEventListener("pointermove", (e) =&gt; triggerRipple(e.clientX, e.clientY));
+    window.addEventListener("pointerdown", (e) =&gt; triggerRipple(e.clientX, e.clientY));
 
-    // Image Sampling
-    const sampleCanvas = document.createElement('canvas');
-    sampleCanvas.width = GRID_SIZE;
-    sampleCanvas.height = GRID_SIZE;
-    const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
-
-    function applyCanvasData(label) {
-      const { data } = sampleCtx.getImageData(0, 0, GRID_SIZE, GRID_SIZE);
-      for (let i = 0; i < TOTAL_FLOWERS; i++) {
-        const p = i * 4;
-        flowers[i].rawColor.setRGB(
-          data[p] / 255,
-          data[p + 1] / 255,
-          data[p + 2] / 255,
-          THREE.SRGBColorSpace
-        );
+    function setCameraPreset(name) {
+      state.preset = name;
+      state.playingIntro = false;
+      document.querySelectorAll(".preset-btn").forEach((btn) =&gt; {
+        btn.classList.toggle("active", btn.dataset.preset === name);
+      });
+      if (name === "overhead") {
+        state.targetCamPos.set(0, 64, 0.01);
+        state.targetLookAt.set(0, 0, 0);
+      } else if (name === "meadow") {
+        state.targetCamPos.set(0, 4.8, 32);
+        state.targetLookAt.set(0, 1.2, -6);
+      } else {
+        state.targetCamPos.set(24, 24, 34);
+        state.targetLookAt.set(0, 0.5, 0);
       }
-      updateTargetColors();
-      setStatus(label, true);
     }
-
-    function applyPhotoToGarden(img, label) {
-      sampleCtx.clearRect(0, 0, GRID_SIZE, GRID_SIZE);
-      sampleCtx.imageSmoothingEnabled = true;
-      sampleCtx.imageSmoothingQuality = 'high';
-
-      const srcSize = Math.min(img.width, img.height);
-      const sx = (img.width - srcSize) / 2;
-      const sy = (img.height - srcSize) / 2;
-
-      sampleCtx.drawImage(img, sx, sy, srcSize, srcSize, 0, 0, GRID_SIZE, GRID_SIZE);
-      applyCanvasData(label);
-    }
-
-    // Procedural Sunset Mosaic fallback if ./12345.png is unavailable
-    function applyFallbackArtwork() {
-      const ctx = sampleCtx;
-      const grad = ctx.createLinearGradient(0, 0, 0, GRID_SIZE);
-      grad.addColorStop(0, '#12183a');
-      grad.addColorStop(0.32, '#4a2561');
-      grad.addColorStop(0.55, '#d9534f');
-      grad.addColorStop(0.7, '#f7b267');
-      grad.addColorStop(1, '#102a43');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, GRID_SIZE, GRID_SIZE);
-
-      // Glowing Sun
-      const sunGrad = ctx.createRadialGradient(32, 34, 1, 32, 34, 13);
-      sunGrad.addColorStop(0, '#fff7cc');
-      sunGrad.addColorStop(0.45, '#ffd166');
-      sunGrad.addColorStop(1, 'rgba(255, 120, 60, 0)');
-      ctx.fillStyle = sunGrad;
-      ctx.beginPath();
-      ctx.arc(32, 34, 13, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Layered Silhouettes / Hills
-      ctx.fillStyle = '#1a2d42';
-      ctx.beginPath();
-      ctx.moveTo(0, 44);
-      ctx.quadraticCurveTo(16, 35, 34, 43);
-      ctx.quadraticCurveTo(50, 49, 64, 40);
-      ctx.lineTo(64, 64);
-      ctx.lineTo(0, 64);
-      ctx.closePath();
-      ctx.fill();
-
-      // Water Reflection shimmer
-      for (let y = 46; y < 62; y++) {
-        const w = (62 - y) * 1.1;
-        ctx.fillStyle = `rgba(255, 224, 130, ${(62 - y) / 40})`;
-        ctx.fillRect(32 - w / 2, y, w, 1);
-      }
-
-      // Blooming Lotus Foreground Accent
-      ctx.fillStyle = '#ff6b9d';
-      ctx.beginPath();
-      ctx.arc(16, 54, 4, 0, Math.PI * 2);
-      ctx.arc(48, 54, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      applyCanvasData('12345.png not found — showing Sunset Fallback');
-    }
-
-    // Load ./12345.png directly
-    const initialImg = new Image();
-    initialImg.crossOrigin = 'anonymous';
-    initialImg.onload = () => applyPhotoToGarden(initialImg, 'Loaded 12345.png — Mosaic ready');
-    initialImg.onerror = () => applyFallbackArtwork();
-    initialImg.src = IMAGE_FILE;
-
-    // Interactive Pointer Ripple
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2(-999, -999);
-    const pointerWorld = new THREE.Vector3(999, 0, 999);
-    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-
-    window.addEventListener('pointermove', (e) => {
-      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      raycaster.ray.intersectPlane(groundPlane, pointerWorld);
+    document.querySelectorAll(".preset-btn").forEach((btn) =&gt; {
+      btn.addEventListener("click", () =&gt; setCameraPreset(btn.dataset.preset));
     });
 
-    window.addEventListener('pointerleave', () => {
-      pointerWorld.set(999, 0, 999);
+    const studioPanel = document.getElementById("studio-panel");
+    const collapseBtn = document.getElementById("collapse-btn");
+    collapseBtn.addEventListener("click", () =&gt; {
+      const collapsed = studioPanel.classList.toggle("collapsed");
+      collapseBtn.textContent = collapsed ? "+" : "−";
     });
 
-    // Camera Transition Helper
-    function transitionCamera(toPos, toTarget, duration = 1.8) {
-      autoZoomActive = false;
-      showcaseOrbit = false;
-      cameraLerpActive = true;
-      cameraLerpStart = clock.getElapsedTime();
-      cameraLerpDuration = duration;
-      lerpFromPos.copy(camera.position);
-      lerpToPos.copy(toPos);
-      lerpFromTarget.copy(controls.target);
-      lerpToTarget.copy(toTarget);
-    }
-
-    // UI Controls
-    const panel = document.getElementById('panel');
-    const toggleBtn = document.getElementById('toggle-panel');
-    toggleBtn.addEventListener('click', () => {
-      panel.classList.toggle('collapsed');
-      toggleBtn.textContent = panel.classList.contains('collapsed') ? '+' : '−';
+    const breezeSlider = document.getElementById("breeze-slider");
+    const breezeVal = document.getElementById("breeze-val");
+    breezeSlider.addEventListener("input", (e) =&gt; {
+      state.breeze = parseFloat(e.target.value);
+      breezeVal.textContent = state.breeze.toFixed(1) + "x";
     });
 
-    document.getElementById('cam-overhead').addEventListener('click', () => {
-      document.getElementById('cam-orbit').classList.remove('active');
-      transitionCamera(new THREE.Vector3(0, getOverheadHeight(), 0.001), new THREE.Vector3(0, 0, 0));
+    const heightSlider = document.getElementById("height-slider");
+    const heightVal = document.getElementById("height-val");
+    heightSlider.addEventListener("input", (e) =&gt; {
+      state.heightScale = parseFloat(e.target.value);
+      heightVal.textContent = state.heightScale.toFixed(1) + "x";
     });
 
-    document.getElementById('cam-meadow').addEventListener('click', () => {
-      document.getElementById('cam-orbit').classList.remove('active');
-      transitionCamera(new THREE.Vector3(7.5, 4.8, 12.5), new THREE.Vector3(0, 0.35, 0));
+    document.getElementById("vibrance-toggle").addEventListener("change", (e) =&gt; {
+      state.vibrance = e.target.checked;
+      applyFlowerColors();
     });
 
-    const orbitBtn = document.getElementById('cam-orbit');
-    orbitBtn.addEventListener('click', () => {
-      showcaseOrbit = !showcaseOrbit;
-      autoZoomActive = false;
-      cameraLerpActive = false;
-      orbitBtn.classList.toggle('active', showcaseOrbit);
+    document.getElementById("fireflies-toggle").addEventListener("change", (e) =&gt; {
+      state.fireflies = e.target.checked;
+      fireflies.visible = state.fireflies;
     });
 
-    const windSlider = document.getElementById('wind-slider');
-    const windVal = document.getElementById('wind-val');
-    windSlider.addEventListener('input', () => {
-      windStrength = parseFloat(windSlider.value);
-      windVal.textContent = `${windStrength.toFixed(1)}x`;
+    document.getElementById("replay-btn").addEventListener("click", () =&gt; {
+      state.introProgress = 0;
+      setCameraPreset("orbit");
+      state.playingIntro = true;
     });
 
-    const heightSlider = document.getElementById('height-slider');
-    const heightVal = document.getElementById('height-val');
-    heightSlider.addEventListener('input', () => {
-      heightScale = parseFloat(heightSlider.value);
-      heightVal.textContent = `${heightScale.toFixed(2)}x`;
+    window.addEventListener("resize", () =&gt; {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    const vibranceBtn = document.getElementById('toggle-vibrance');
-    vibranceBtn.addEventListener('click', () => {
-      vibranceOn = !vibranceOn;
-      vibranceBtn.classList.toggle('on', vibranceOn);
-      updateTargetColors();
-    });
-
-    const firefliesBtn = document.getElementById('toggle-fireflies');
-    firefliesBtn.addEventListener('click', () => {
-      firefliesOn = !firefliesOn;
-      firefliesBtn.classList.toggle('on', firefliesOn);
-      fireflies.visible = firefliesOn;
-    });
-
-    document.getElementById('btn-replay').addEventListener('click', () => {
-      showcaseOrbit = false;
-      orbitBtn.classList.remove('active');
-      camera.position.copy(startCamPos);
-      controls.target.copy(startLookAt);
-      transitionCamera(endCamPos, endLookAt, 4.8);
-    });
-
-    // Animation Loop
     const dummy = new THREE.Object3D();
-    const headPos = new THREE.Vector3();
+    const headDummy = new THREE.Object3D();
+    const petalDummy = new THREE.Object3D();
     const clock = new THREE.Clock();
-    const ZOOM_DELAY = 1.4;
-    const ZOOM_DURATION = 5.2;
-
-    function easeInOutCubic(x) {
-      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-    }
 
     function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
 
-      // Initial Cinematic Zoom
-      if (autoZoomActive && t > ZOOM_DELAY) {
-        const progress = Math.min((t - ZOOM_DELAY) / ZOOM_DURATION, 1);
-        const eased = easeInOutCubic(progress);
-        camera.position.lerpVectors(startCamPos, endCamPos, eased);
-        controls.target.lerpVectors(startLookAt, endLookAt, eased);
-        if (progress >= 1) autoZoomActive = false;
-      }
-
-      // Preset Camera Lerp
-      if (cameraLerpActive) {
-        const progress = Math.min((t - cameraLerpStart) / cameraLerpDuration, 1);
-        const eased = easeInOutCubic(progress);
-        camera.position.lerpVectors(lerpFromPos, lerpToPos, eased);
-        controls.target.lerpVectors(lerpFromTarget, lerpToTarget, eased);
-        if (progress >= 1) cameraLerpActive = false;
-      }
-
-      // Showcase Orbit Mode
-      if (showcaseOrbit) {
-        const radius = 26;
-        camera.position.x = Math.cos(t * 0.2) * radius;
-        camera.position.z = Math.sin(t * 0.2) * radius;
-        camera.position.y = 11.5 + Math.sin(t * 0.35) * 3.2;
-        controls.target.set(0, 0.3, 0);
-      }
-
-      // Update Fireflies
-      if (firefliesOn) {
-        const fPos = fireflyGeo.attributes.position.array;
-        for (let i = 0; i < fireflyCount; i++) {
-          const i3 = i * 3;
-          fPos[i3 + 1] += Math.sin(t * 1.1 + fireflyPhases[i]) * 0.005;
-          fPos[i3] += Math.cos(t * 0.4 + fireflyPhases[i]) * 0.004;
+      if (state.playingIntro) {
+        state.introProgress = Math.min(1, state.introProgress + dt * 0.28);
+        const ease = 1 - Math.pow(1 - state.introProgress, 3);
+        camera.position.lerpVectors(new THREE.Vector3(0, 66, 8), state.targetCamPos, ease);
+        controls.target.lerp(state.targetLookAt, 0.08);
+        if (state.introProgress &gt;= 1) state.playingIntro = false;
+      } else {
+        camera.position.lerp(state.targetCamPos, 0.05);
+        controls.target.lerp(state.targetLookAt, 0.07);
+        if (state.preset === "orbit") {
+          const angle = t * 0.14;
+          const radius = 40;
+          state.targetCamPos.set(Math.sin(angle) * radius, 23, Math.cos(angle) * radius);
         }
-        fireflyGeo.attributes.position.needsUpdate = true;
       }
+      controls.update();
 
-      // Update 4,096 Flowers
-      for (let i = 0; i < TOTAL_FLOWERS; i++) {
-        const f = flowers[i];
-        f.currentColor.lerp(f.targetColor, 0.09);
+      for (let i = 0; i &lt; COUNT; i++) {
+        const x = activeCells[i].x;
+        const z = activeCells[i].z;
 
-        // Pointer Ripple
-        const dx = f.x - pointerWorld.x;
-        const dz = f.z - pointerWorld.z;
-        const distSq = dx * dx + dz * dz;
-        const targetRipple = distSq < 9.5 ? (1 - Math.sqrt(distSq) / 3.08) : 0;
-        f.ripple += (targetRipple - f.ripple) * 0.14;
+        const force = -18.0 * rippleOffset[i] - 4.5 * rippleVelocity[i];
+        rippleVelocity[i] += force * dt;
+        rippleOffset[i] += rippleVelocity[i] * dt;
 
-        // Traveling Meadow Wind Wave
-        const wave = Math.sin(t * 1.5 + f.x * 0.22 + f.z * 0.18 + f.phase * 0.4);
-        const swayX = (wave * 0.04 + Math.sin(t * 2.1 + f.phase) * 0.015) * windStrength + (f.ripple * dx * 0.09);
-        const swayZ = (Math.cos(t * 1.25 + f.z * 0.2 + f.phase * 0.3) * 0.035) * windStrength + (f.ripple * dz * 0.09);
+        const phase = phaseOffsets[i];
+        const windX = Math.sin(t * 1.6 + x * 0.18 + phase) * 0.14 * state.breeze;
+        const windZ = Math.cos(t * 1.3 + z * 0.18 + phase) * 0.14 * state.breeze;
+        const bendX = windX + rippleOffset[i] * 0.35;
+        const bendZ = windZ + rippleOffset[i] * 0.35;
 
-        const h = f.baseHeight * heightScale + f.ripple * 0.28;
-        const s = f.scale + f.ripple * 0.18;
+        const h = baseHeights[i] * state.heightScale + Math.max(0, rippleOffset[i] * 0.25);
 
-        // Stem
-        dummy.position.set(f.x, 0, f.z);
-        dummy.rotation.set(swayZ, 0, -swayX);
-        dummy.scale.set(s, h, s);
+        dummy.position.set(x, 0, z);
+        dummy.rotation.set(bendZ, phase, -bendX);
+        dummy.scale.set(1, h, 1);
         dummy.updateMatrix();
         stemMesh.setMatrixAt(i, dummy.matrix);
 
-        // Leaf halfway up stem
-        dummy.position.set(f.x + swayX * h * 0.45, h * 0.45, f.z + swayZ * h * 0.45);
-        dummy.rotation.set(swayZ, f.leafAngle, -swayX);
-        dummy.scale.setScalar(s);
+        leafMeshA.setMatrixAt(i, dummy.matrix);
+        dummy.rotation.y = phase + Math.PI * 0.85;
         dummy.updateMatrix();
-        leafMesh.setMatrixAt(i, dummy.matrix);
+        leafMeshB.setMatrixAt(i, dummy.matrix);
 
-        // Flower Head Position
-        headPos.set(f.x + swayX * h, h, f.z + swayZ * h);
+        const topX = x + Math.sin(bendX) * h;
+        const topY = Math.cos(bendX) * Math.cos(bendZ) * h;
+        const topZ = z + Math.sin(bendZ) * h;
 
-        // Center
-        dummy.position.copy(headPos);
-        dummy.rotation.set(swayZ, 0, -swayX);
-        dummy.scale.setScalar(s);
-        dummy.updateMatrix();
-        centerMesh.setMatrixAt(i, dummy.matrix);
+        headDummy.position.set(topX, topY, topZ);
+        headDummy.rotation.set(bendZ * 0.8, phase * 0.2, -bendX * 0.8);
+        headDummy.scale.setScalar(1);
+        headDummy.updateMatrix();
+        centerMesh.setMatrixAt(i, headDummy.matrix);
 
-        // 6 Cupped Petals
-        const petalBaseIdx = i * PETALS_PER_FLOWER;
-        for (let p = 0; p < PETALS_PER_FLOWER; p++) {
-          const angle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + f.phase * 0.15;
-          dummy.position.copy(headPos);
-          dummy.rotation.set(swayZ, angle, -swayX);
-          dummy.scale.setScalar(s);
-          dummy.updateMatrix();
-
-          const pIdx = petalBaseIdx + p;
-          petalMesh.setMatrixAt(pIdx, dummy.matrix);
-          petalMesh.setColorAt(pIdx, f.currentColor);
+        for (let p = 0; p &lt; PETALS_PER_FLOWER; p++) {
+          const pAngle = (p / PETALS_PER_FLOWER) * Math.PI * 2 + phase * 0.2;
+          petalDummy.position.set(topX, topY, topZ);
+          petalDummy.rotation.set(bendZ * 0.8, pAngle, -bendX * 0.8 + 0.16);
+          petalDummy.scale.setScalar(1);
+          petalDummy.updateMatrix();
+          petalMesh.setMatrixAt(i * PETALS_PER_FLOWER + p, petalDummy.matrix);
         }
       }
 
       stemMesh.instanceMatrix.needsUpdate = true;
-      leafMesh.instanceMatrix.needsUpdate = true;
+      leafMeshA.instanceMatrix.needsUpdate = true;
+      leafMeshB.instanceMatrix.needsUpdate = true;
       centerMesh.instanceMatrix.needsUpdate = true;
       petalMesh.instanceMatrix.needsUpdate = true;
-      petalMesh.instanceColor.needsUpdate = true;
 
-      controls.update();
+      if (state.fireflies) {
+        const posAttr = fireflyGeo.attributes.position;
+        for (let i = 0; i &lt; FIREFLY_COUNT; i++) {
+          const sx = fireflySeeds[i * 3];
+          const sy = fireflySeeds[i * 3 + 1];
+          const sz = fireflySeeds[i * 3 + 2];
+          posAttr.array[i * 3] += Math.sin(t * sy + sx) * 0.025;
+          posAttr.array[i * 3 + 1] += Math.cos(t * sy * 1.2 + sz) * 0.015;
+          posAttr.array[i * 3 + 2] += Math.cos(t * sy + sz) * 0.025;
+        }
+        posAttr.needsUpdate = true;
+        fireflyMat.opacity = 0.65 + Math.sin(t * 2.4) * 0.25;
+      }
+
       renderer.render(scene, camera);
     }
 
     animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      endCamPos.y = getOverheadHeight();
-    });
-  </script>
-</body>
-</html>
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
