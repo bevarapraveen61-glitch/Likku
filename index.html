@@ -1,4 +1,4 @@
-​<pre style="white-space: pre-wrap; font-size: 12px; max-height: 300px; overflow-y: auto;"><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -6,103 +6,202 @@
 <meta name="theme-color" content="#000000" />
 <title>Digit Portrait</title>
 <style>
-html, body {
-margin: 0;
-height: 100%;
-background: #000000;
-overflow: hidden;
-}
-canvas {
-display: block;
-touch-action: none;
-}
-.vignette {
-position: fixed;
-inset: 0;
-pointer-events: none;
-background: radial-gradient(110% 85% at 50% 49%, transparent 50%, rgba(0, 0, 0, .6) 82%, #0000 100%);
-}
-.grain {
-position: fixed;
-inset: -50%;
-pointer-events: none;
-opacity: .87;
-mix-blend-mode: screen;
-animation: grain .9s steps(6) infinite;
-background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23n)" opacity="0.35"/></svg>');
-}
-@keyframes grain {
-0%, 100% { transform: translate(0, 0); }
-33% { transform: translate(-3%, 2%); }
-66% { transform: translate(2%, -3%); }
-}
-.replay {
-position: fixed;
-bottom: max(20px, env(safe-area-inset-bottom));
-right: max(20px, env(safe-area-inset-right));
-width: 48px;
-height: 48px;
-border-radius: 50%;
-padding: 0;
-cursor: pointer;
-border: 1px solid rgba(255, 255, 255, .28);
-background: rgba(20, 20, 20, .4);
-backdrop-filter: blur(10px);
--webkit-backdrop-filter: blur(10px);
-display: grid;
-place-items: center;
-transition: opacity .9s ease, transform .9s ease, background .3s;
-opacity: .85;
-transform: scale(1);
-pointer-events: auto;
-}
-.replay:hover {
-background: rgba(60, 60, 60, .5);
-}
-.replay svg {
-width: 20px;
-height: 20px;
-}
-.audio-container {
-position: fixed;
-bottom: max(20px, env(safe-area-inset-bottom));
-left: max(20px, env(safe-area-inset-left));
-z-index: 1000;
-}
-.audio-container audio {
-height: 40px;
-border-radius: 20px;
-outline: none;
-background: rgba(20, 20, 20, .6);
-backdrop-filter: blur(10px);
--webkit-backdrop-filter: blur(10px);
-}
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000000;
+    overflow: hidden;
+    font-family: monospace;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(110% 85% at 50% 49%, transparent 50%, rgba(0, 0, 0, .6) 82%, #000 100%);
+  }
+  .grain {
+    position: fixed;
+    inset: -50%;
+    pointer-events: none;
+    opacity: .15;
+    mix-blend-mode: screen;
+    animation: grain .9s steps(6) infinite;
+    background: url('data:image/svg+xml;utf8,<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23n)" opacity="0.35"/></svg>');
+  }
+  @keyframes grain {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(-3%, 2%); }
+    66% { transform: translate(2%, -3%); }
+  }
+  .replay {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: max(20px, env(safe-area-inset-right));
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    padding: 0;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, .28);
+    background: rgba(20, 20, 20, .6);
+    color: #fff;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: grid;
+    place-items: center;
+    transition: background .3s;
+    z-index: 1000;
+  }
+  .replay:hover { background: rgba(60, 60, 60, .7); }
+  .replay svg { width: 20px; height: 20px; }
+  .audio-container {
+    position: fixed;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: max(20px, env(safe-area-inset-left));
+    z-index: 1000;
+  }
+  .audio-container audio {
+    height: 40px;
+    border-radius: 20px;
+    outline: none;
+  }
 </style>
-<script type="importmap">
-{
-"imports": {
-"three": "cdn.jsdelivr.net"
-}
-}
-</script>
 </head>
 <body>
+<canvas id="portrait"></canvas>
 <div class="grain"></div>
 <div class="vignette"></div>
-<button class="replay" aria-label="Replay" title="Replay">
-<svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+
+<button class="replay" id="replayBtn" aria-label="Replay" title="Replay">
+  <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+    <path d="M3 3v5h5"/>
+  </svg>
 </button>
+
 <div class="audio-container">
-<audio controls>
-<source src="audio1.mp3" type="audio/mpeg">
-Your browser does not support the audio element.
-</audio>
+  <audio id="bgAudio" controls>
+    <source src="audio1.mp3" type="audio/mpeg">
+    Your browser does not support the audio element.
+  </audio>
 </div>
-<script type="module">
-import * as THREE from 'three';
-const textureLoader = new THREE.TextureLoader();
-const texture = textureLoader.load('12345.png');
-// Digit portrait rendering logic
+
+<script>
+  const canvas = document.getElementById('portrait');
+  const ctx = canvas.getContext('2d');
+  const audio = document.getElementById('bgAudio');
+  const replayBtn = document.getElementById('replayBtn');
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = '12345.png'; // Make sure this file is in the same folder
+
+  const digits = '0123456789';
+  let cellSize = 10;
+  let revealProgress = 0;
+  let animId;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  window.addEventListener('resize', () => {
+    resize();
+    if (img.complete) drawPortrait();
+  });
+
+  function drawPortrait() {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const cols = Math.floor(canvas.width / cellSize);
+    const rows = Math.floor(canvas.height / cellSize);
+
+    // Draw image onto an offscreen canvas to sample pixel brightness
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = cols;
+    offCanvas.height = rows;
+    const offCtx = offCanvas.getContext('2d');
+
+    const imgAspect = img.width / img.height;
+    const canvasAspect = cols / rows;
+    let drawW, drawH, offsetX, offsetY;
+
+    if (imgAspect > canvasAspect) {
+      drawH = rows;
+      drawW = rows * imgAspect;
+      offsetX = (cols - drawW) / 2;
+      offsetY = 0;
+    } else {
+      drawW = cols;
+      drawH = cols / imgAspect;
+      offsetX = 0;
+      offsetY = (rows - drawH) / 2;
+    }
+
+    offCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    const imageData = offCtx.getImageData(0, 0, cols, rows).data;
+
+    ctx.font = `${cellSize}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const maxRow = Math.floor(rows * revealProgress);
+
+    for (let y = 0; y < maxRow; y++) {
+      for (let x = 0; x < cols; x++) {
+        const i = (y * cols + x) * 4;
+        const r = imageData[i];
+        const g = imageData[i + 1];
+        const b = imageData[i + 2];
+        const brightness = (r * 0.299 + g * 0.587 + b * 0.114) / 255;
+
+        if (brightness > 0.08) {
+          const digit = digits[(x * 7 + y * 13) % digits.length];
+          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+          ctx.fillText(digit, x * cellSize + cellSize / 2, y * cellSize + cellSize / 2);
+        }
+      }
+    }
+  }
+
+  function animate() {
+    if (revealProgress < 1) {
+      revealProgress += 0.02;
+      if (revealProgress > 1) revealProgress = 1;
+      drawPortrait();
+      animId = requestAnimationFrame(animate);
+    }
+  }
+
+  function startReplay() {
+    cancelAnimationFrame(animId);
+    revealProgress = 0;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+    animate();
+  }
+
+  img.onload = () => {
+    resize();
+    animate();
+  };
+
+  img.onerror = () => {
+    resize();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '18px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('Could not load 12345.png — check the filename and folder.', canvas.width / 2, canvas.height / 2);
+  };
+
+  replayBtn.addEventListener('click', startReplay);
 </script>
 </body>
-</html></pre>
+</html>
