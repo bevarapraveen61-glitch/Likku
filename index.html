@@ -11,30 +11,25 @@
       height: 100%;
       background: #000000;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
-      user-select: none;
-      -webkit-user-select: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #fff;
     }
     canvas {
       display: block;
       touch-action: none;
     }
-    /* Radial vignette overlay */
     .vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(110% 85% at 50% 49%, transparent 50%, rgba(0, 0, 0, .6) 82%, #000 100%);
+      background: radial-gradient(110% 85% at 50% 49%, transparent 50%, rgba(0, 0, 0, .62) 82%, #000 100%);
       z-index: 2;
     }
-    /* Animated film grain canvas overlay */
     .grain {
       position: fixed;
       inset: -50%;
-      width: 200%;
-      height: 200%;
       pointer-events: none;
-      opacity: .07;
+      opacity: .06;
       mix-blend-mode: screen;
       animation: grain .9s steps(6) infinite;
       z-index: 3;
@@ -44,171 +39,100 @@
       33% { transform: translate(-3%, 2%); }
       66% { transform: translate(2%, -3%); }
     }
-    /* Smooth black fade-in transition layer */
     .fade {
       position: fixed;
       inset: 0;
       background: #000000;
       pointer-events: none;
-      transition: opacity 1.8s ease;
+      transition: opacity 1.5s ease;
       z-index: 5;
     }
     .fade.gone {
       opacity: 0;
     }
-    /* Subtle status message when 12345.png is missing in preview */
     .status {
       position: fixed;
+      top: max(14px, env(safe-area-inset-top));
       left: 50%;
-      top: max(18px, env(safe-area-inset-top));
       transform: translateX(-50%);
       color: rgba(255, 255, 255, 0.72);
       font-size: 11px;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
       text-align: center;
-      padding: 6px 14px;
-      border-radius: 9999px;
-      background: rgba(20, 20, 20, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       max-width: 90vw;
-      line-height: 1.4;
       z-index: 10;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.5s ease;
+      transition: opacity 0.8s ease;
     }
-    .status.show {
-      opacity: 1;
+    .controls-left {
+      position: fixed;
+      left: max(16px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      z-index: 10;
+      max-width: calc(100vw - 90px);
     }
-    /* Bottom-right circular frosted-glass Replay button */
+    .btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .24);
+      background: rgba(20, 20, 20, .48);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 11px;
+      font-family: inherit;
+      letter-spacing: 0.03em;
+      transition: background .25s, border-color .25s, transform .15s;
+    }
+    .btn:hover {
+      background: rgba(60, 60, 60, .6);
+      border-color: rgba(255, 255, 255, .45);
+    }
+    .btn:active {
+      transform: scale(0.95);
+    }
+    .btn.active {
+      background: rgba(255, 255, 255, .92);
+      color: #000;
+      border-color: #fff;
+      font-weight: 700;
+    }
     .replay {
       position: fixed;
-      right: max(20px, env(safe-area-inset-right));
-      bottom: max(20px, env(safe-area-inset-bottom));
-      width: 48px;
-      height: 48px;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       padding: 0;
       cursor: pointer;
       border: 1px solid rgba(255, 255, 255, .28);
-      background: rgba(20, 20, 20, .4);
+      background: rgba(20, 20, 20, .48);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       display: grid;
       place-items: center;
       color: #ffffff;
-      opacity: 0;
-      transform: scale(.85);
-      pointer-events: none;
-      transition: opacity .9s ease, transform .9s ease, background .3s;
+      opacity: 0.85;
+      transition: opacity .3s ease, transform .2s ease, background .3s;
       z-index: 10;
-    }
-    .replay.show {
-      opacity: .85;
-      transform: scale(1);
-      pointer-events: auto;
     }
     .replay:hover {
-      background: rgba(60, 60, 60, .55);
+      opacity: 1;
+      background: rgba(60, 60, 60, .6);
+    }
+    .replay:active {
+      transform: scale(0.92);
     }
     .replay svg {
-      width: 20px;
-      height: 20px;
-    }
-    /* Bottom-left minimal frosted-glass upload controls */
-    .controls {
-      position: fixed;
-      left: max(20px, env(safe-area-inset-left));
-      bottom: max(20px, env(safe-area-inset-bottom));
-      display: flex;
-      gap: 10px;
-      z-index: 10;
-    }
-    .ctrl-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 10px 14px;
-      border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, .22);
-      background: rgba(20, 20, 20, .42);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: rgba(255, 255, 255, .88);
-      font-size: 12px;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      transition: background .25s ease, border-color .25s ease, opacity .25s ease;
-    }
-    .ctrl-btn:hover {
-      background: rgba(60, 60, 60, .55);
-      border-color: rgba(255, 255, 255, .38);
-    }
-    .ctrl-btn svg {
-      width: 14px;
-      height: 14px;
-      opacity: 0.9;
-    }
-    .ctrl-btn.hidden {
-      display: none;
-    }
-    .ctrl-btn.active {
-      background: rgba(255, 255, 255, .18);
-      border-color: rgba(255, 255, 255, .48);
-      color: #ffffff;
-    }
-    .density-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 9999px;
-      border: 1px solid rgba(255, 255, 255, .22);
-      background: rgba(20, 20, 20, .42);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    .density-btn {
-      padding: 6px 10px;
-      border-radius: 9999px;
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, .62);
-      font-size: 11px;
-      font-family: inherit;
-      cursor: pointer;
-      transition: background .2s ease, color .2s ease;
-    }
-    .density-btn:hover {
-      color: rgba(255, 255, 255, .95);
-    }
-    .density-btn.active {
-      background: rgba(255, 255, 255, .2);
-      color: #ffffff;
-    }
-    input[type="file"] {
-      display: none;
-    }
-    @media (max-width: 640px) {
-      .controls {
-        gap: 6px;
-        left: max(12px, env(safe-area-inset-left));
-        bottom: max(14px, env(safe-area-inset-bottom));
-        max-width: calc(100vw - 84px);
-        flex-wrap: wrap;
-      }
-      .ctrl-btn {
-        padding: 8px 11px;
-        font-size: 11px;
-      }
-      .replay {
-        right: max(14px, env(safe-area-inset-right));
-        bottom: max(14px, env(safe-area-inset-bottom));
-        width: 44px;
-        height: 44px;
-      }
+      width: 19px;
+      height: 19px;
     }
   </style>
   <script type="importmap">
@@ -220,46 +144,23 @@
   </script>
 </head>
 <body>
-  <!-- Film grain overlay -->
   <canvas class="grain" id="grain" width="256" height="256"></canvas>
-  <!-- Radial vignette -->
   <div class="vignette"></div>
-  <!-- Black fade-in curtain -->
   <div class="fade" id="fade"></div>
-  <!-- Subtle status banner (shown only if 12345.png cannot be loaded) -->
-  <div class="status" id="status"></div>
+  <div class="status" id="status">Loading 12345.png...</div>
 
-  <!-- Exact filename: audio2.mp3 -->
   <audio id="bgm" src="audio2.mp3" autoplay loop playsinline preload="auto"></audio>
 
-  <!-- Minimal bottom-left frosted-glass controls -->
-  <div class="controls">
-    <button class="ctrl-btn" id="dissolveBtn" title="Dissolve or Reform Portrait">
-      <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-        <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48l2.12 2.12M5.64 18.36l2.12-2.12m8.48-8.48l2.12-2.12"></path>
-      </svg>
-      <span id="dissolveLabel">Dissolve</span>
-    </button>
-
-    <div class="density-group" id="densityGroup" title="Pixel / Digit Density (Columns)">
-      <button class="density-btn" data-cols="160">160</button>
-      <button class="density-btn active" data-cols="220">220</button>
-      <button class="density-btn" data-cols="280">280</button>
-      <button class="density-btn" data-cols="340">340</button>
-    </div>
-
-    <button class="ctrl-btn" id="muteBtn" aria-label="Toggle Audio Mute" title="Mute / Unmute audio2.mp3">
-      <svg id="muteIcon" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-      </svg>
-      <span id="muteLabel">Mute</span>
-    </button>
+  <div class="controls-left">
+    <button class="btn" id="toggleMode" type="button">Dissolve</button>
+    <button class="btn" id="muteBtn" type="button">Audio On</button>
+    <button class="btn density-btn" data-cols="160" type="button">160</button>
+    <button class="btn density-btn active" data-cols="220" type="button">220</button>
+    <button class="btn density-btn" data-cols="280" type="button">280</button>
+    <button class="btn density-btn" data-cols="340" type="button">340</button>
   </div>
 
-  <!-- Circular frosted-glass Replay button (bottom-right) -->
-  <button class="replay" id="replay" aria-label="Replay" title="Replay">
+  <button class="replay" id="replay" aria-label="Replay" title="Replay" type="button">
     <svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
       <path d="M3 3v5h5" />
@@ -269,18 +170,15 @@
   <script type="module">
     import * as THREE from "three";
 
-    const fadeEl = document.getElementById("fade");
     const statusEl = document.getElementById("status");
+    const fadeEl = document.getElementById("fade");
     const replayBtn = document.getElementById("replay");
-    const audioEl = document.getElementById("bgm");
-    const dissolveBtn = document.getElementById("dissolveBtn");
-    const dissolveLabel = document.getElementById("dissolveLabel");
+    const toggleModeBtn = document.getElementById("toggleMode");
     const muteBtn = document.getElementById("muteBtn");
-    const muteLabel = document.getElementById("muteLabel");
-    const muteIcon = document.getElementById("muteIcon");
+    const audioEl = document.getElementById("bgm");
     const densityBtns = Array.from(document.querySelectorAll(".density-btn"));
 
-    // 1. Generate animated film grain texture
+    // Film grain texture
     const grainCanvas = document.getElementById("grain");
     const gCtx = grainCanvas.getContext("2d");
     const gImg = gCtx.createImageData(256, 256);
@@ -293,13 +191,14 @@
     }
     gCtx.putImageData(gImg, 0, 0);
 
-    // 2. Audio playback helper (autoplay with fallback on first tap/key)
+    // Audio playback helper
+    let isMuted = false;
     function playAudio() {
-      if (!audioEl) return;
+      if (!audioEl || isMuted) return;
+      audioEl.muted = false;
       audioEl.play().catch(() => {
         const resume = () => {
-          audioEl.play().catch(() => {});
-          updateMuteUI();
+          if (!isMuted) audioEl.play().catch(() => {});
           window.removeEventListener("pointerdown", resume);
           window.removeEventListener("keydown", resume);
         };
@@ -309,20 +208,29 @@
     }
     playAudio();
 
-    // 3. Three.js scene setup
+    muteBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      if (audioEl) {
+        audioEl.muted = isMuted;
+        if (!isMuted) audioEl.play().catch(() => {});
+      }
+      muteBtn.textContent = isMuted ? "Audio Off" : "Audio On";
+    });
+
+    // Three.js scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x000000);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    let targetZoom = 5.0;
-    camera.position.set(0, 0, targetZoom);
+    let targetZ = 5.0;
+    camera.position.set(0, 0, targetZ);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.prepend(renderer.domElement);
 
-    // 4. High-resolution digit glyph atlas ("0".."9" white monochrome on black)
+    // High-res digit glyph atlas ("0".."9")
     const digits = "0123456789";
     const atlas = document.createElement("canvas");
     atlas.width = 1280;
@@ -331,86 +239,27 @@
     aCtx.fillStyle = "#000000";
     aCtx.fillRect(0, 0, 1280, 128);
     aCtx.fillStyle = "#ffffff";
-    aCtx.font = "bold 96px monospace";
+    aCtx.font = "bold 92px monospace";
     aCtx.textAlign = "center";
     aCtx.textBaseline = "middle";
     for (let i = 0; i < 10; i++) {
       aCtx.fillText(digits[i], i * 128 + 64, 68);
     }
     const digitTex = new THREE.CanvasTexture(atlas);
-    digitTex.minFilter = THREE.LinearMipmapLinearFilter;
+    digitTex.minFilter = THREE.LinearFilter;
     digitTex.magFilter = THREE.LinearFilter;
-    digitTex.generateMipmaps = true;
 
     const group = new THREE.Group();
     scene.add(group);
 
     let instancedMesh = null;
-    let currentCols = 220;
     let activeSource = null;
-    let activeWidth = 0;
-    let activeHeight = 0;
-    let progress = 0;
-    let playing = false;
+    let currentCols = 220;
+    let dissolveTarget = 0; // 0 = assembled portrait, 1 = dissolved
+    let dissolveCurrent = 1; // starts dissolved and assembles on intro
     let isDissolved = false;
-    let dissolveValue = 1.0; // 1.0 = scattered cloud, 0.0 = assembled portrait
-    let targetDissolve = 0.0;
-    let clockTime = 0;
 
-    function updateDissolveUI() {
-      dissolveLabel.textContent = isDissolved ? "Reform" : "Dissolve";
-    }
-
-    function startIntro() {
-      progress = 0;
-      playing = true;
-      isDissolved = false;
-      dissolveValue = 1.0;
-      targetDissolve = 0.0;
-      updateDissolveUI();
-      replayBtn.classList.remove("show");
-      fadeEl.classList.remove("gone");
-      requestAnimationFrame(() => fadeEl.classList.add("gone"));
-      if (audioEl && audioEl.src) {
-        audioEl.currentTime = 0;
-        if (!audioEl.muted) playAudio();
-      }
-    }
-
-    replayBtn.addEventListener("click", startIntro);
-
-    dissolveBtn.addEventListener("click", () => {
-      if (!instancedMesh) return;
-      isDissolved = !isDissolved;
-      targetDissolve = isDissolved ? 1.0 : 0.0;
-      updateDissolveUI();
-    });
-
-    function updateMuteUI() {
-      const muted = audioEl.muted || audioEl.paused;
-      muteLabel.textContent = muted ? "Play" : "Mute";
-      muteIcon.innerHTML = muted
-        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'
-        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
-    }
-
-    muteBtn.addEventListener("click", () => {
-      if (!audioEl || !audioEl.src) return;
-      if (audioEl.paused) {
-        audioEl.muted = false;
-        playAudio();
-      } else {
-        audioEl.muted = !audioEl.muted;
-      }
-      updateMuteUI();
-    });
-
-    // 5. Build ultra-dense 3D instanced digit matrix from any Image or Canvas source
-    function buildPortraitFromSource(source, width, height, cols = currentCols) {
-      activeSource = source;
-      activeWidth = width;
-      activeHeight = height;
-
+    function buildPortrait(sourceImg, cols) {
       if (instancedMesh) {
         group.remove(instancedMesh);
         instancedMesh.geometry.dispose();
@@ -418,31 +267,29 @@
         instancedMesh = null;
       }
 
-      const aspect = width / Math.max(1, height);
-      const rows = Math.max(60, Math.min(300, Math.round(cols / aspect)));
+      const w = sourceImg.naturalWidth || sourceImg.width || 512;
+      const h = sourceImg.naturalHeight || sourceImg.height || 512;
+      const aspect = Math.max(0.25, Math.min(4, w / Math.max(1, h)));
+      const rows = Math.max(40, Math.min(360, Math.round(cols / aspect)));
 
       const sample = document.createElement("canvas");
       sample.width = cols;
       sample.height = rows;
       const sCtx = sample.getContext("2d");
-      sCtx.fillStyle = "#000000";
-      sCtx.fillRect(0, 0, cols, rows);
-      sCtx.drawImage(source, 0, 0, cols, rows);
+      sCtx.drawImage(sourceImg, 0, 0, cols, rows);
       const data = sCtx.getImageData(0, 0, cols, rows).data;
 
+      const count = cols * rows;
       const spreadX = 3.2;
       const spreadY = spreadX / aspect;
       const cellW = spreadX / cols;
       const cellH = spreadY / rows;
 
-      // Scale digit geometry proportionally to cell size so tens of thousands stay razor-sharp
-      const geo = new THREE.PlaneGeometry(cellW * 0.94, cellH * 1.15);
-
-      const count = cols * rows;
+      const geo = new THREE.PlaneGeometry(cellW * 1.12, cellH * 1.24);
       const digitIndex = new Float32Array(count);
       const brightness = new Float32Array(count);
       const scatter = new Float32Array(count * 3);
-      const phase = new Float32Array(count);
+      const seed = new Float32Array(count);
 
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
@@ -450,81 +297,69 @@
           const p = idx * 4;
           const lum = (0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]) / 255;
           brightness[idx] = lum;
-          digitIndex[idx] = (x * 7 + y * 3) % 10;
+          digitIndex[idx] = (x * 7 + y * 3 + Math.floor(lum * 10)) % 10;
+          seed[idx] = Math.random();
 
-          // Deterministic 3D spherical scatter vector for Dissolve / Intro
-          const r = 1.6 + Math.random() * 2.8;
-          const theta = Math.random() * Math.PI * 2;
-          const phi = Math.acos(2 * Math.random() - 1);
-          scatter[idx * 3 + 0] = r * Math.sin(phi) * Math.cos(theta);
-          scatter[idx * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-          scatter[idx * 3 + 2] = r * Math.cos(phi) + 0.6;
-          phase[idx] = Math.random() * Math.PI * 2;
+          const angle = Math.random() * Math.PI * 2;
+          const radius = 1.4 + Math.random() * 2.8;
+          scatter[idx * 3] = Math.cos(angle) * radius;
+          scatter[idx * 3 + 1] = Math.sin(angle) * radius;
+          scatter[idx * 3 + 2] = (Math.random() - 0.5) * 4.5;
         }
       }
 
       geo.setAttribute("aDigit", new THREE.InstancedBufferAttribute(digitIndex, 1));
       geo.setAttribute("aBright", new THREE.InstancedBufferAttribute(brightness, 1));
       geo.setAttribute("aScatter", new THREE.InstancedBufferAttribute(scatter, 3));
-      geo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
+      geo.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seed, 1));
 
       const mat = new THREE.ShaderMaterial({
         uniforms: {
           uAtlas: { value: digitTex },
-          uProgress: { value: 0 },
-          uDissolve: { value: 1.0 },
+          uDissolve: { value: dissolveCurrent },
           uTime: { value: 0 }
         },
         vertexShader: `
           attribute float aDigit;
           attribute float aBright;
           attribute vec3 aScatter;
-          attribute float aPhase;
+          attribute float aSeed;
           uniform float uDissolve;
           uniform float uTime;
           varying vec2 vUv;
           varying float vDigit;
           varying float vBright;
-          varying float vPhase;
+          varying float vSeed;
           void main() {
             vUv = uv;
             vDigit = aDigit;
             vBright = aBright;
-            vPhase = aPhase;
+            vSeed = aSeed;
 
-            // Smooth swirling cloud displacement when dissolved or assembling
-            float swirl = uDissolve * 1.4;
-            float angle = uTime * 0.45 + aPhase + length(aScatter.xy) * 0.6;
-            vec3 offset = vec3(
-              aScatter.x * cos(angle * 0.25) - aScatter.z * sin(angle * 0.25),
-              aScatter.y + sin(uTime * 0.9 + aPhase) * 0.22 * uDissolve,
-              aScatter.x * sin(angle * 0.25) + aScatter.z * cos(angle * 0.25)
-            ) * swirl;
+            vec4 basePos = instanceMatrix * vec4(position, 1.0);
+            float delay = aSeed * 0.35;
+            float t = clamp((uDissolve - delay * 0.5) / 0.85, 0.0, 1.0);
+            float ease = t * t * (3.0 - 2.0 * t);
 
-            // Subtle living Z-breath when assembled
-            float breath = sin(uTime * 1.6 + aPhase) * 0.025 * (1.0 - uDissolve);
-            vec4 worldPos = instanceMatrix * vec4(position, 1.0);
-            worldPos.xyz += offset + vec3(0.0, 0.0, breath);
-
-            gl_Position = projectionMatrix * modelViewMatrix * worldPos;
+            vec3 offset = aScatter * ease;
+            offset.z += sin(uTime * 1.4 + aSeed * 18.0) * 0.025 * (1.0 - ease);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(basePos.xyz + offset, 1.0);
           }
         `,
         fragmentShader: `
           uniform sampler2D uAtlas;
-          uniform float uProgress;
           uniform float uTime;
+          uniform float uDissolve;
           varying vec2 vUv;
           varying float vDigit;
           varying float vBright;
-          varying float vPhase;
+          varying float vSeed;
           void main() {
-            // Subtle ambient digit flicker/shimmer
-            float flicker = 0.86 + 0.14 * sin(uTime * 3.2 + vPhase * 4.0);
-            float glyphShift = floor(mod(vDigit + floor(uTime * 0.7 + vPhase * 2.0) * step(0.92, sin(vPhase + uTime * 0.4)), 10.0));
-            vec2 atlasUv = vec2((glyphShift + vUv.x) / 10.0, vUv.y);
+            vec2 atlasUv = vec2((vDigit + vUv.x) / 10.0, vUv.y);
             float glyph = texture2D(uAtlas, atlasUv).r;
-            float alpha = glyph * pow(vBright, 0.88) * uProgress * flicker;
-            if (alpha < 0.03) discard;
+            float shimmer = 0.88 + 0.12 * sin(uTime * 2.5 + vSeed * 40.0);
+            float alpha = glyph * pow(vBright, 0.82) * shimmer * (1.0 - uDissolve * 0.45);
+            if (alpha < 0.04) discard;
             gl_FragColor = vec4(vec3(0.96), alpha);
           }
         `,
@@ -534,13 +369,12 @@
 
       instancedMesh = new THREE.InstancedMesh(geo, mat, count);
       const dummy = new THREE.Object3D();
-
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
           const idx = y * cols + x;
           const nx = (x / (cols - 1) - 0.5) * spreadX;
           const ny = (0.5 - y / (rows - 1)) * spreadY;
-          const nz = (brightness[idx] - 0.35) * 0.9;
+          const nz = (brightness[idx] - 0.35) * 0.85;
           dummy.position.set(nx, ny, nz);
           dummy.updateMatrix();
           instancedMesh.setMatrixAt(idx, dummy.matrix);
@@ -548,243 +382,128 @@
       }
       instancedMesh.instanceMatrix.needsUpdate = true;
       group.add(instancedMesh);
-      startIntro();
     }
 
-    // 6. High-contrast procedural portrait rendered offscreen
-    function createProceduralPortrait() {
-      const w = 480;
-      const h = 600;
+    function createFallbackPortrait() {
       const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
+      c.width = 512;
+      c.height = 640;
       const ctx = c.getContext("2d");
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, c.width, c.height);
 
-      // Pure black backdrop
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, w, h);
-
-      // Soft rim-light halo behind head
-      const halo = ctx.createRadialGradient(w * 0.5, h * 0.38, 40, w * 0.5, h * 0.4, 240);
-      halo.addColorStop(0, "rgba(180, 180, 180, 0.28)");
-      halo.addColorStop(0.55, "rgba(70, 70, 70, 0.09)");
-      halo.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = halo;
-      ctx.fillRect(0, 0, w, h);
-
-      // Shoulders / torso silhouette with dramatic side lighting
-      ctx.save();
+      const glow = ctx.createRadialGradient(256, 280, 40, 256, 300, 280);
+      glow.addColorStop(0, "rgba(255,255,255,0.92)");
+      glow.addColorStop(0.5, "rgba(180,180,180,0.45)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.moveTo(w * 0.10, h);
-      ctx.quadraticCurveTo(w * 0.16, h * 0.72, w * 0.39, h * 0.65);
-      ctx.lineTo(w * 0.61, h * 0.65);
-      ctx.quadraticCurveTo(w * 0.84, h * 0.72, w * 0.90, h);
-      ctx.closePath();
-      const shoulderGrad = ctx.createLinearGradient(w * 0.18, h * 0.65, w * 0.78, h);
-      shoulderGrad.addColorStop(0, "#141414");
-      shoulderGrad.addColorStop(0.42, "#5a5a5a");
-      shoulderGrad.addColorStop(0.7, "#b8b8b8");
-      shoulderGrad.addColorStop(1, "#2a2a2a");
-      ctx.fillStyle = shoulderGrad;
-      ctx.fill();
-      ctx.restore();
-
-      // Neck
-      const neckGrad = ctx.createLinearGradient(w * 0.41, 0, w * 0.59, 0);
-      neckGrad.addColorStop(0, "#0a0a0a");
-      neckGrad.addColorStop(0.55, "#777777");
-      neckGrad.addColorStop(1, "#222222");
-      ctx.fillStyle = neckGrad;
-      ctx.fillRect(w * 0.41, h * 0.54, w * 0.18, h * 0.15);
-
-      // Shadow under chin
-      ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.57, w * 0.095, h * 0.045, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+      ctx.ellipse(256, 260, 120, 155, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Head base with dramatic chiaroscuro lighting from upper right
-      ctx.save();
+      const shoulders = ctx.createRadialGradient(256, 560, 30, 256, 590, 240);
+      shoulders.addColorStop(0, "rgba(235,235,235,0.8)");
+      shoulders.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shoulders;
       ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.37, w * 0.215, h * 0.225, 0, 0, Math.PI * 2);
-      const faceGrad = ctx.createRadialGradient(w * 0.59, h * 0.31, 18, w * 0.48, h * 0.38, 175);
-      faceGrad.addColorStop(0, "#f5f5f5");
-      faceGrad.addColorStop(0.32, "#c8c8c8");
-      faceGrad.addColorStop(0.68, "#4c4c4c");
-      faceGrad.addColorStop(1, "#090909");
-      ctx.fillStyle = faceGrad;
-      ctx.fill();
-      ctx.restore();
-
-      // Sculpted cheekbone highlight
-      const cheek = ctx.createRadialGradient(w * 0.59, h * 0.41, 4, w * 0.59, h * 0.41, 58);
-      cheek.addColorStop(0, "rgba(255, 255, 255, 0.65)");
-      cheek.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = cheek;
-      ctx.beginPath();
-      ctx.ellipse(w * 0.59, h * 0.41, 58, 36, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(256, 580, 210, 140, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Forehead highlight
-      const browLight = ctx.createRadialGradient(w * 0.55, h * 0.26, 6, w * 0.55, h * 0.26, 64);
-      browLight.addColorStop(0, "rgba(255, 255, 255, 0.5)");
-      browLight.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = browLight;
-      ctx.beginPath();
-    // Load exact filename 12345.png directly; fall back to procedural portrait if missing in preview
-    const img = new Image();
-    img.onload = () => {
-      statusEl.classList.remove("show");
-      statusEl.textContent = "";
-      buildPortraitFromSource(img, img.naturalWidth, img.naturalHeight, currentCols);
-    };
-    img.onerror = () => {
-      statusEl.textContent = "Preview mode: place 12345.png & audio2.mp3 in the same folder as index.html to load your exact files.";
-      statusEl.classList.add("show");
-      const fallback = createProceduralPortrait();
-      buildPortraitFromSource(fallback, fallback.width, fallback.height, currentCols);
-    };
-    img.src = "12345.png";
+      return c;
+    }
 
-    // Density preset switcher (160, 220, 280, 340 columns)
+    function startIntro() {
+      dissolveCurrent = 1.0;
+      dissolveTarget = 0.0;
+      isDissolved = false;
+      toggleModeBtn.textContent = "Dissolve";
+      fadeEl.classList.remove("gone");
+      requestAnimationFrame(() => fadeEl.classList.add("gone"));
+      if (audioEl && !isMuted) {
+        audioEl.currentTime = 0;
+        playAudio();
+      }
+    }
+
+    replayBtn.addEventListener("click", startIntro);
+
+    toggleModeBtn.addEventListener("click", () => {
+      isDissolved = !isDissolved;
+      dissolveTarget = isDissolved ? 1.0 : 0.0;
+      toggleModeBtn.textContent = isDissolved ? "Reform" : "Dissolve";
+    });
+
     densityBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
-        const cols = parseInt(btn.dataset.cols, 10);
+        const cols = Number(btn.dataset.cols);
         if (!cols || cols === currentCols) return;
         currentCols = cols;
         densityBtns.forEach((b) => b.classList.toggle("active", b === btn));
-        if (activeSource) {
-          buildPortraitFromSource(activeSource, activeWidth, activeHeight, currentCols);
-        }
+        if (activeSource) buildPortrait(activeSource, currentCols);
       });
     });
 
-    // 9. Smooth drag-to-tilt interaction + wheel/pinch zoom
+    // Load 12345.png, fallback to procedural silhouette if missing
+    const img = new Image();
+    img.onload = () => {
+      statusEl.textContent = "";
+      activeSource = img;
+      buildPortrait(activeSource, currentCols);
+      startIntro();
+    };
+    img.onerror = () => {
+      statusEl.textContent = "12345.png not found — showing fallback silhouette. Keep 12345.png beside index.html.";
+      activeSource = createFallbackPortrait();
+      buildPortrait(activeSource, currentCols);
+      startIntro();
+    };
+    img.src = "12345.png";
+
+    // Drag-to-tilt + scroll zoom
     let targetRotX = 0, targetRotY = 0;
     let dragging = false, prevX = 0, prevY = 0;
-    let pinchDist = null;
-
     window.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".controls") || e.target.closest(".replay")) return;
+      if (e.target.closest("button")) return;
       dragging = true;
       prevX = e.clientX;
       prevY = e.clientY;
     });
-
     window.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       targetRotY += (e.clientX - prevX) * 0.006;
       targetRotX += (e.clientY - prevY) * 0.006;
-      targetRotX = Math.max(-0.5, Math.min(0.5, targetRotX));
-      targetRotY = Math.max(-0.7, Math.min(0.7, targetRotY));
+      targetRotX = Math.max(-0.6, Math.min(0.6, targetRotX));
+      targetRotY = Math.max(-0.85, Math.min(0.85, targetRotY));
       prevX = e.clientX;
       prevY = e.clientY;
     });
-
     window.addEventListener("pointerup", () => { dragging = false; });
-    window.addEventListener("pointercancel", () => { dragging = false; });
-
     window.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      targetZoom = Math.max(1.8, Math.min(9.0, targetZoom + e.deltaY * 0.003));
-    }, { passive: false });
-
-    window.addEventListener("touchstart", (e) => {
-      if (e.touches.length === 2) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        pinchDist = Math.hypot(dx, dy);
-        dragging = false;
-      }
+      targetZ += e.deltaY * 0.003;
+      targetZ = Math.max(2.2, Math.min(9.0, targetZ));
     }, { passive: true });
 
-    window.addEventListener("touchmove", (e) => {
-      if (e.touches.length === 2 && pinchDist !== null) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
-        const nextDist = Math.hypot(dx, dy);
-        targetZoom = Math.max(1.8, Math.min(9.0, targetZoom - (nextDist - pinchDist) * 0.01));
-        pinchDist = nextDist;
-      }
-    }, { passive: true });
-
-    window.addEventListener("touchend", (e) => {
-      if (e.touches.length < 2) pinchDist = null;
-    });
-
-    // 8. Handle optional audio upload
-    audioInput.addEventListener("change", (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const url = URL.createObjectURL(file);
-      audioEl.src = url;
-      audioEl.currentTime = 0;
-      audioEl.muted = false;
-      audioLabel.textContent = "Change Audio";
-      muteBtn.classList.remove("hidden");
-      playAudio();
-      updateMuteUI();
-      audioInput.value = "";
-    });
-
-    // 9. Smooth drag-to-tilt interaction (clamped X: -0.5..0.5, Y: -0.7..0.7)
-    let targetRotX = 0, targetRotY = 0;
-    let dragging = false, prevX = 0, prevY = 0;
-
-    window.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".controls") || e.target.closest(".replay")) return;
-      dragging = true;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    });
-
-    window.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      targetRotY += (e.clientX - prevX) * 0.006;
-      targetRotX += (e.clientY - prevY) * 0.006;
-      targetRotX = Math.max(-0.5, Math.min(0.5, targetRotX));
-      targetRotY = Math.max(-0.7, Math.min(0.7, targetRotY));
-      prevX = e.clientX;
-      prevY = e.clientY;
-    });
-
-    window.addEventListener("pointerup", () => { dragging = false; });
-    window.addEventListener("pointercancel", () => { dragging = false; });
-
-    // 10. Responsive resize handler
     window.addEventListener("resize", () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // 11. Main animation loop
+    const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      clockTime += 0.016;
-
+      const t = clock.getElapsedTime();
+      dissolveCurrent += (dissolveTarget - dissolveCurrent) * 0.045;
       if (instancedMesh) {
-        if (playing) {
-          progress = Math.min(1, progress + 0.012);
-          instancedMesh.material.uniforms.uProgress.value = progress;
-          if (progress >= 1) {
-            playing = false;
-            replayBtn.classList.add("show");
-          }
-        }
-        // Smooth ease between scattered 3D cloud (1.0) and assembled portrait (0.0)
-        dissolveValue += (targetDissolve - dissolveValue) * 0.045;
-        instancedMesh.material.uniforms.uDissolve.value = dissolveValue;
-        instancedMesh.material.uniforms.uTime.value = clockTime;
+        instancedMesh.material.uniforms.uDissolve.value = dissolveCurrent;
+        instancedMesh.material.uniforms.uTime.value = t;
       }
-
       group.rotation.x += (targetRotX - group.rotation.x) * 0.08;
       group.rotation.y += (targetRotY - group.rotation.y) * 0.08;
-      camera.position.z += (targetZoom - camera.position.z) * 0.1;
+      camera.position.z += (targetZ - camera.position.z) * 0.1;
       renderer.render(scene, camera);
     }
     animate();
   </script>
 </body>
 </html>
-```
