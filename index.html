@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
-  <title>Digit Portrait — 2027</title>
+  <title>Letter Portrait — 2027</title>
   <style>
     /* Reset and full-screen pure black canvas environment */
     html, body {
@@ -303,7 +303,7 @@
   <div class="controls-left">
     <button class="btn" id="toggleMode" type="button">Dissolve</button>
     <button class="btn" id="muteBtn" type="button">Audio On</button>
-    <div class="density-group" role="group" aria-label="Digit Density">
+    <div class="density-group" role="group" aria-label="Letter Density">
       <button class="density-btn" data-cols="300" type="button">300</button>
       <button class="density-btn" data-cols="400" type="button">400</button>
       <button class="density-btn active" data-cols="520" type="button">520</button>
@@ -393,25 +393,27 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.prepend(renderer.domElement);
 
-    // 4. Ultra-crisp high-resolution 1600x160 digit glyph atlas ("0"-"9")
-    const digits = "0123456789";
+    // 4. Ultra-crisp high-resolution letter glyph atlas ("A"-"Z", 26 letters)
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const GLYPH_COUNT = letters.length;
+    const CELL_SIZE = 160;
     const atlas = document.createElement("canvas");
-    atlas.width = 1600;
-    atlas.height = 160;
+    atlas.width = CELL_SIZE * GLYPH_COUNT;
+    atlas.height = CELL_SIZE;
     const aCtx = atlas.getContext("2d");
-    aCtx.clearRect(0, 0, 1600, 160);
+    aCtx.clearRect(0, 0, atlas.width, atlas.height);
     aCtx.fillStyle = "#ffffff";
     aCtx.font = "800 120px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     aCtx.textAlign = "center";
     aCtx.textBaseline = "middle";
-    for (let i = 0; i < 10; i++) {
-      aCtx.fillText(digits[i], i * 160 + 80, 84);
+    for (let i = 0; i < GLYPH_COUNT; i++) {
+      aCtx.fillText(letters[i], i * CELL_SIZE + CELL_SIZE * 0.5, CELL_SIZE * 0.525);
     }
-    const digitTex = new THREE.CanvasTexture(atlas);
-    digitTex.minFilter = THREE.LinearMipmapLinearFilter;
-    digitTex.magFilter = THREE.LinearFilter;
-    digitTex.generateMipmaps = true;
-    digitTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const letterTex = new THREE.CanvasTexture(atlas);
+    letterTex.minFilter = THREE.LinearMipmapLinearFilter;
+    letterTex.magFilter = THREE.LinearFilter;
+    letterTex.generateMipmaps = true;
+    letterTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
     const group = new THREE.Group();
     scene.add(group);
@@ -420,8 +422,8 @@
     let instancedMesh = null;
     let activeSource = null;
     let currentCols = 520;
-    let dissolveTarget = 0.0;  // 0.0 = tiny sharp portrait digits, 1.0 = big clear rotating numbers
-    let dissolveCurrent = 1.0; // starts as clear big numbers on intro
+    let dissolveTarget = 0.0;  // 0.0 = true-color letter portrait, 1.0 = big glowing green rotating letters
+    let dissolveCurrent = 1.0; // starts as glowing green letters on intro
     let isDissolved = false;
 
     // Exact hold timing: wait 5 seconds AFTER the portrait finishes forming before dissolving
@@ -440,7 +442,7 @@
       waitingToReform = false;
     }
 
-    // 5. Build or rebuild ultra-dense GPU-instanced digit portrait
+    // 5. Build or rebuild ultra-dense GPU-instanced letter portrait with original RGB colors
     function buildPortrait(sourceImg, cols) {
       if (instancedMesh) {
         group.remove(instancedMesh);
@@ -469,10 +471,11 @@
       const cellW = spreadX / cols;
       const cellH = spreadY / rows;
 
-      // Finer plane geometry so ultra-dense digits stay sharp and distinct
+      // Finer plane geometry so ultra-dense letters stay sharp and distinct
       const geo = new THREE.PlaneGeometry(cellW * 1.04, cellH * 1.14);
-      const digitIndex = new Float32Array(count);
+      const letterIndex = new Float32Array(count);
       const brightness = new Float32Array(count);
+      const colors = new Float32Array(count * 3);
       const scatter = new Float32Array(count * 3);
       const seed = new Float32Array(count);
 
@@ -480,13 +483,20 @@
         for (let x = 0; x < cols; x++) {
           const idx = y * cols + x;
           const p = idx * 4;
-          const lum = (0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]) / 255;
+          const r = data[p] / 255;
+          const g = data[p + 1] / 255;
+          const b = data[p + 2] / 255;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+          colors[idx * 3] = r;
+          colors[idx * 3 + 1] = g;
+          colors[idx * 3 + 2] = b;
 
           brightness[idx] = lum;
-          digitIndex[idx] = (x * 7 + y * 3 + Math.floor(lum * 10)) % 10;
+          letterIndex[idx] = (x * 7 + y * 3 + Math.floor(lum * GLYPH_COUNT)) % GLYPH_COUNT;
           seed[idx] = Math.random();
 
-          // Balanced 3D swirling scatter vector so starting digits stay cleanly framed
+          // Balanced 3D swirling scatter vector so starting letters stay cleanly framed
           const angle = Math.random() * Math.PI * 2;
           const radius = 1.4 + Math.random() * 2.55;
           scatter[idx * 3] = Math.cos(angle) * radius;
@@ -495,34 +505,39 @@
         }
       }
 
-      geo.setAttribute("aDigit", new THREE.InstancedBufferAttribute(digitIndex, 1));
+      geo.setAttribute("aGlyph", new THREE.InstancedBufferAttribute(letterIndex, 1));
       geo.setAttribute("aBright", new THREE.InstancedBufferAttribute(brightness, 1));
+      geo.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
       geo.setAttribute("aScatter", new THREE.InstancedBufferAttribute(scatter, 3));
       geo.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seed, 1));
 
       const mat = new THREE.ShaderMaterial({
         uniforms: {
-          uAtlas: { value: digitTex },
+          uAtlas: { value: letterTex },
+          uGlyphCount: { value: GLYPH_COUNT },
           uDissolve: { value: dissolveCurrent },
           uTime: { value: 0 }
         },
         vertexShader: `
-          attribute float aDigit;
+          attribute float aGlyph;
           attribute float aBright;
+          attribute vec3 aColor;
           attribute vec3 aScatter;
           attribute float aSeed;
           uniform float uDissolve;
           uniform float uTime;
           varying vec2 vUv;
-          varying float vDigit;
+          varying float vGlyph;
           varying float vBright;
+          varying vec3 vColor;
           varying float vSeed;
           varying float vEase;
 
           void main() {
             vUv = uv;
-            vDigit = aDigit;
+            vGlyph = aGlyph;
             vBright = aBright;
+            vColor = aColor;
             vSeed = aSeed;
 
             float delay = aSeed * 0.30;
@@ -530,7 +545,7 @@
             float ease = t * t * (3.0 - 2.0 * t);
             vEase = ease;
 
-            // Start BIG and sharp when dissolved (ease = 1), settle into ultra-fine digits (ease = 0)
+            // Start BIG and sharp when dissolved (ease = 1), settle into ultra-fine letters (ease = 0)
             float bigScale = 1.0 + ease * (7.8 + aSeed * 4.8);
             vec3 localPos = position * bigScale;
 
@@ -564,37 +579,38 @@
         `,
         fragmentShader: `
           uniform sampler2D uAtlas;
+          uniform float uGlyphCount;
           uniform float uTime;
           uniform float uDissolve;
           varying vec2 vUv;
-          varying float vDigit;
+          varying float vGlyph;
           varying float vBright;
+          varying vec3 vColor;
           varying float vSeed;
           varying float vEase;
 
           void main() {
-            // Ambient digit shimmer/flicker
-            float shift = floor(mod(vDigit + floor(uTime * 0.75 + vSeed * 10.0) * step(0.95, sin(vSeed * 43.0 + uTime * 0.45)), 10.0));
-            vec2 atlasUv = vec2((shift + vUv.x) / 10.0, vUv.y);
+            // Ambient letter cycling/flicker
+            float shift = floor(mod(vGlyph + floor(uTime * 0.9 + vSeed * uGlyphCount) * step(0.95, sin(vSeed * 43.0 + uTime * 0.45)), uGlyphCount));
+            vec2 atlasUv = vec2((shift + vUv.x) / uGlyphCount, vUv.y);
             float glyph = texture2D(uAtlas, atlasUv).a;
 
-            // Tighten alpha edge for razor-sharp digit strokes
+            // Tighten alpha edge for razor-sharp letter strokes
             float crispGlyph = smoothstep(0.28, 0.62, glyph);
             if (crispGlyph < 0.05) discard;
 
             float shimmer = 0.88 + 0.12 * sin(uTime * 2.6 + vSeed * 40.0);
 
-            // Keep starting numbers clearly visible even in darker image zones
-            float introFloor = max(vBright, 0.44);
+            // Keep starting green letters clearly visible even in darker image zones
+            float introFloor = max(vBright, 0.48);
             float effectiveBright = mix(vBright, introFloor, vEase);
 
-            float alpha = crispGlyph * pow(effectiveBright, 0.78) * shimmer * (1.0 - uDissolve * 0.12);
+            float alpha = crispGlyph * pow(effectiveBright, 0.72) * shimmer * (1.0 - uDissolve * 0.10);
             if (alpha < 0.04) discard;
 
-            // Subtle warm champagne tint while floating, resolving into crisp pure white/silver portrait
-            vec3 formedColor = vec3(0.97, 0.97, 0.98);
-            vec3 introColor = mix(vec3(0.84, 0.91, 1.0), vec3(1.0, 0.94, 0.82), smoothstep(0.35, 0.85, vSeed));
-            vec3 finalColor = mix(formedColor, introColor, vEase * 0.7);
+            // All starting letters glow green, then smoothly morph into the exact original PNG RGB color
+            vec3 greenColor = mix(vec3(0.0, 1.0, 0.35), vec3(0.55, 1.0, 0.72), smoothstep(0.25, 0.85, vSeed));
+            vec3 finalColor = mix(vColor, greenColor, smoothstep(0.04, 0.62, vEase));
 
             gl_FragColor = vec4(finalColor, alpha);
           }
@@ -621,7 +637,7 @@
       instancedMesh.instanceMatrix.needsUpdate = true;
       group.add(instancedMesh);
 
-      statusEl.textContent = `Loaded 12345.png · ${count.toLocaleString()} digits`;
+      statusEl.textContent = `Loaded 12345.png · ${count.toLocaleString()} letters`;
     }
 
     // 6. Procedural glowing portrait fallback (only used if 12345.png fails to load)
@@ -635,14 +651,14 @@
       ctx.fillRect(0, 0, c.width, c.height);
 
       const halo = ctx.createRadialGradient(256, 250, 40, 256, 260, 260);
-      halo.addColorStop(0, "rgba(255, 255, 255, 0.25)");
+      halo.addColorStop(0, "rgba(255, 195, 120, 0.3)");
       halo.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, c.width, c.height);
 
       const shoulders = ctx.createRadialGradient(256, 560, 30, 256, 590, 240);
-      shoulders.addColorStop(0, "rgba(235, 235, 235, 0.88)");
-      shoulders.addColorStop(0.55, "rgba(110, 110, 110, 0.45)");
+      shoulders.addColorStop(0, "rgba(95, 155, 225, 0.88)");
+      shoulders.addColorStop(0.55, "rgba(45, 75, 120, 0.45)");
       shoulders.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = shoulders;
       ctx.beginPath();
@@ -650,9 +666,9 @@
       ctx.fill();
 
       const head = ctx.createRadialGradient(290, 220, 18, 252, 260, 170);
-      head.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-      head.addColorStop(0.45, "rgba(185, 185, 185, 0.65)");
-      head.addColorStop(0.85, "rgba(45, 45, 45, 0.28)");
+      head.addColorStop(0, "rgba(255, 220, 190, 0.96)");
+      head.addColorStop(0.45, "rgba(210, 145, 110, 0.7)");
+      head.addColorStop(0.85, "rgba(90, 45, 35, 0.3)");
       head.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = head;
       ctx.beginPath();
@@ -813,7 +829,7 @@
         }, HOLD_DISSOLVED_MS);
       }
 
-      // Whole portrait gently rotates in Y while numbers are big and settles straight as it forms
+      // Whole portrait gently rotates in Y while letters are big and settles straight as it forms
       const autoSpinY = dissolveCurrent * 1.15;
 
       if (newYearOverlay) {
