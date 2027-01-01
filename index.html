@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
-  <title>Letter Portrait — 2027</title>
+  <title>Digit Portrait — 2027</title>
   <style>
     /* Reset and full-screen pure black canvas environment */
     html, body {
@@ -178,39 +178,18 @@
       transform: scale(0.95);
     }
 
-    .density-group {
+    .density-badge {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      padding: 3px;
+      height: 34px;
+      padding: 0 12px;
       border-radius: 9999px;
       border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(20, 20, 20, 0.48);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-
-    .density-btn {
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 9999px;
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.68);
-      font-size: 11px;
-      font-family: inherit;
-      cursor: pointer;
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-
-    .density-btn:hover {
-      color: #ffffff;
-    }
-
-    .density-btn.active {
       background: rgba(255, 255, 255, 0.92);
       color: #000000;
+      font-size: 11px;
       font-weight: 700;
+      letter-spacing: 0.03em;
     }
 
     /* Bottom-right circular frosted-glass Replay button */
@@ -255,9 +234,9 @@
         padding: 0 10px;
         font-size: 10px;
       }
-      .density-btn {
-        height: 24px;
-        padding: 0 8px;
+      .density-badge {
+        height: 30px;
+        padding: 0 10px;
         font-size: 10px;
       }
       .replay {
@@ -303,12 +282,7 @@
   <div class="controls-left">
     <button class="btn" id="toggleMode" type="button">Dissolve</button>
     <button class="btn" id="muteBtn" type="button">Audio On</button>
-    <div class="density-group" role="group" aria-label="Letter Density">
-      <button class="density-btn" data-cols="300" type="button">300</button>
-      <button class="density-btn" data-cols="400" type="button">400</button>
-      <button class="density-btn active" data-cols="520" type="button">520</button>
-      <button class="density-btn" data-cols="640" type="button">640</button>
-    </div>
+    <span class="density-badge" aria-label="Column Density 300">300</span>
   </div>
 
   <!-- Bottom-right circular Replay button -->
@@ -330,7 +304,6 @@
     const muteBtn = document.getElementById("muteBtn");
     const audioEl = document.getElementById("bgm");
     const newYearOverlay = document.getElementById("newYearOverlay");
-    const densityBtns = Array.from(document.querySelectorAll(".density-btn"));
 
     // 1. Procedural film grain texture
     const grainCanvas = document.getElementById("grain");
@@ -393,9 +366,9 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.prepend(renderer.domElement);
 
-    // 4. Ultra-crisp high-resolution letter glyph atlas ("A"-"Z", 26 letters)
-    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    const GLYPH_COUNT = letters.length;
+    // 4. Crisp digit glyph atlas ("0"-"9", 10 digits)
+    const digits = "0123456789";
+    const GLYPH_COUNT = digits.length;
     const CELL_SIZE = 160;
     const atlas = document.createElement("canvas");
     atlas.width = CELL_SIZE * GLYPH_COUNT;
@@ -407,28 +380,30 @@
     aCtx.textAlign = "center";
     aCtx.textBaseline = "middle";
     for (let i = 0; i < GLYPH_COUNT; i++) {
-      aCtx.fillText(letters[i], i * CELL_SIZE + CELL_SIZE * 0.5, CELL_SIZE * 0.525);
+      aCtx.fillText(digits[i], i * CELL_SIZE + CELL_SIZE * 0.5, CELL_SIZE * 0.525);
     }
-    const letterTex = new THREE.CanvasTexture(atlas);
-    letterTex.minFilter = THREE.LinearMipmapLinearFilter;
-    letterTex.magFilter = THREE.LinearFilter;
-    letterTex.generateMipmaps = true;
-    letterTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const digitTex = new THREE.CanvasTexture(atlas);
+    digitTex.minFilter = THREE.LinearMipmapLinearFilter;
+    digitTex.magFilter = THREE.LinearFilter;
+    digitTex.generateMipmaps = true;
+    digitTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
     const group = new THREE.Group();
     scene.add(group);
 
-    // State variables (ultra-high default density: 520 columns)
+    // Fixed 300-column density
+    const COLS = 300;
     let instancedMesh = null;
     let activeSource = null;
-    let currentCols = 520;
-    let dissolveTarget = 0.0;  // 0.0 = true-color letter portrait, 1.0 = big glowing green rotating letters
-    let dissolveCurrent = 1.0; // starts as glowing green letters on intro
-    let isDissolved = false;
 
-    // Exact hold timing: wait 5 seconds AFTER the portrait finishes forming before dissolving
+    // Exact 5-second formation & dissolve timing
+    const TRANSITION_SEC = 5.0;  // 5 seconds to slowly rotate and convert into image
     const HOLD_PORTRAIT_MS = 5000;
-    const HOLD_DISSOLVED_MS = 3000;
+    const HOLD_DISSOLVED_MS = 5000;
+
+    let dissolveCurrent = 1.0;   // 1.0 = rotating numbers, 0.0 = solid 3D color portrait
+    let dissolveTarget = 0.0;
+    let isDissolved = false;
     let holdTimer = null;
     let waitingToDissolve = false;
     let waitingToReform = false;
@@ -442,8 +417,8 @@
       waitingToReform = false;
     }
 
-    // 5. Build or rebuild ultra-dense GPU-instanced letter portrait with original RGB colors
-    function buildPortrait(sourceImg, cols) {
+    // 5. Build GPU-instanced 3D digit -> bright solid color pixel portrait
+    function buildPortrait(sourceImg) {
       if (instancedMesh) {
         group.remove(instancedMesh);
         instancedMesh.geometry.dispose();
@@ -454,34 +429,34 @@
       const w = sourceImg.naturalWidth || sourceImg.width || 512;
       const h = sourceImg.naturalHeight || sourceImg.height || 640;
       const aspect = Math.max(0.25, Math.min(4.0, w / Math.max(1, h)));
-      const rows = Math.max(60, Math.min(900, Math.round(cols / aspect)));
+      const rows = Math.max(60, Math.min(600, Math.round(COLS / aspect)));
 
       const sample = document.createElement("canvas");
-      sample.width = cols;
+      sample.width = COLS;
       sample.height = rows;
       const sCtx = sample.getContext("2d");
       sCtx.fillStyle = "#000000";
-      sCtx.fillRect(0, 0, cols, rows);
-      sCtx.drawImage(sourceImg, 0, 0, cols, rows);
-      const data = sCtx.getImageData(0, 0, cols, rows).data;
+      sCtx.fillRect(0, 0, COLS, rows);
+      sCtx.drawImage(sourceImg, 0, 0, COLS, rows);
+      const data = sCtx.getImageData(0, 0, COLS, rows).data;
 
-      const count = cols * rows;
+      const count = COLS * rows;
       const spreadX = 3.2;
       const spreadY = spreadX / aspect;
-      const cellW = spreadX / cols;
+      const cellW = spreadX / COLS;
       const cellH = spreadY / rows;
 
-      // Finer plane geometry so ultra-dense letters stay sharp and distinct
-      const geo = new THREE.PlaneGeometry(cellW * 1.04, cellH * 1.14);
-      const letterIndex = new Float32Array(count);
+      // Full-coverage pixel plane so when morphed there are no dark gaps
+      const geo = new THREE.PlaneGeometry(cellW * 1.12, cellH * 1.12);
+      const glyphIndex = new Float32Array(count);
       const brightness = new Float32Array(count);
       const colors = new Float32Array(count * 3);
       const scatter = new Float32Array(count * 3);
       const seed = new Float32Array(count);
 
       for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const idx = y * cols + x;
+        for (let x = 0; x < COLS; x++) {
+          const idx = y * COLS + x;
           const p = idx * 4;
           const r = data[p] / 255;
           const g = data[p + 1] / 255;
@@ -493,10 +468,10 @@
           colors[idx * 3 + 2] = b;
 
           brightness[idx] = lum;
-          letterIndex[idx] = (x * 7 + y * 3 + Math.floor(lum * GLYPH_COUNT)) % GLYPH_COUNT;
+          glyphIndex[idx] = (x * 7 + y * 3 + Math.floor(lum * GLYPH_COUNT)) % GLYPH_COUNT;
           seed[idx] = Math.random();
 
-          // Balanced 3D swirling scatter vector so starting letters stay cleanly framed
+          // Balanced 3D swirling scatter vector
           const angle = Math.random() * Math.PI * 2;
           const radius = 1.4 + Math.random() * 2.55;
           scatter[idx * 3] = Math.cos(angle) * radius;
@@ -505,7 +480,7 @@
         }
       }
 
-      geo.setAttribute("aGlyph", new THREE.InstancedBufferAttribute(letterIndex, 1));
+      geo.setAttribute("aGlyph", new THREE.InstancedBufferAttribute(glyphIndex, 1));
       geo.setAttribute("aBright", new THREE.InstancedBufferAttribute(brightness, 1));
       geo.setAttribute("aColor", new THREE.InstancedBufferAttribute(colors, 3));
       geo.setAttribute("aScatter", new THREE.InstancedBufferAttribute(scatter, 3));
@@ -513,7 +488,7 @@
 
       const mat = new THREE.ShaderMaterial({
         uniforms: {
-          uAtlas: { value: letterTex },
+          uAtlas: { value: digitTex },
           uGlyphCount: { value: GLYPH_COUNT },
           uDissolve: { value: dissolveCurrent },
           uTime: { value: 0 }
@@ -540,17 +515,17 @@
             vColor = aColor;
             vSeed = aSeed;
 
-            float delay = aSeed * 0.30;
-            float t = clamp((uDissolve - delay * 0.45) / 0.85, 0.0, 1.0);
+            float delay = aSeed * 0.25;
+            float t = clamp((uDissolve - delay * 0.35) / 0.85, 0.0, 1.0);
             float ease = t * t * (3.0 - 2.0 * t);
             vEase = ease;
 
-            // Start BIG and sharp when dissolved (ease = 1), settle into ultra-fine letters (ease = 0)
-            float bigScale = 1.0 + ease * (7.8 + aSeed * 4.8);
+            // Start BIG when dissolved (ease = 1), settle into crisp 3D pixels (ease = 0)
+            float bigScale = 1.0 + ease * (7.2 + aSeed * 4.2);
             vec3 localPos = position * bigScale;
 
             // Smooth, readable axial rotation while dispersed
-            float glyphSpin = ease * (aSeed > 0.5 ? 1.0 : -1.0) * (1.4 + uTime * 0.35);
+            float glyphSpin = ease * (aSeed > 0.5 ? 1.0 : -1.0) * (1.2 + uTime * 0.28);
             float gc = cos(glyphSpin);
             float gs = sin(glyphSpin);
             localPos.xy = vec2(
@@ -560,8 +535,8 @@
 
             vec4 instanceCenter = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 
-            // Orbital swirl rotation around center during transition
-            float swirlAngle = ease * (1.5 + aSeed * 1.65);
+            // Orbital swirl rotation around center during the 5-second formation
+            float swirlAngle = ease * (1.8 + aSeed * 1.65);
             float cs = cos(swirlAngle);
             float sn = sin(swirlAngle);
             vec3 rotatedScatter = vec3(
@@ -571,7 +546,7 @@
             );
 
             vec3 offset = rotatedScatter * ease;
-            offset.z += sin(uTime * 1.4 + aSeed * 18.0) * 0.025 * (1.0 - ease);
+            offset.z += sin(uTime * 1.4 + aSeed * 18.0) * 0.02 * (1.0 - ease);
 
             vec3 worldPos = instanceCenter.xyz + localPos + offset;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
@@ -590,43 +565,56 @@
           varying float vEase;
 
           void main() {
-            // Ambient letter cycling/flicker
+            // Ambient digit cycling
             float shift = floor(mod(vGlyph + floor(uTime * 0.9 + vSeed * uGlyphCount) * step(0.95, sin(vSeed * 43.0 + uTime * 0.45)), uGlyphCount));
             vec2 atlasUv = vec2((shift + vUv.x) / uGlyphCount, vUv.y);
             float glyph = texture2D(uAtlas, atlasUv).a;
 
-            // Tighten alpha edge for razor-sharp letter strokes
             float crispGlyph = smoothstep(0.28, 0.62, glyph);
-            if (crispGlyph < 0.05) discard;
 
-            float shimmer = 0.88 + 0.12 * sin(uTime * 2.6 + vSeed * 40.0);
+            // Smoothly morph digit shape -> solid bright exact-color pixel when formed (vEase -> 0)
+            float solidPixel = 1.0 - smoothstep(0.02, 0.28, vEase);
+            float shapeMask = mix(crispGlyph, 1.0, solidPixel);
+            if (shapeMask < 0.05) discard;
 
-            // Keep starting green letters clearly visible even in darker image zones
-            float introFloor = max(vBright, 0.48);
+            float shimmer = 0.90 + 0.10 * sin(uTime * 2.4 + vSeed * 40.0);
+
+            float introFloor = max(vBright, 0.55);
             float effectiveBright = mix(vBright, introFloor, vEase);
 
-            float alpha = crispGlyph * pow(effectiveBright, 0.72) * shimmer * (1.0 - uDissolve * 0.10);
+            float glyphAlpha = shapeMask * pow(effectiveBright, 0.68) * shimmer * (1.0 - uDissolve * 0.08);
+            float alpha = mix(glyphAlpha, 1.0, solidPixel);
             if (alpha < 0.04) discard;
 
-            // All starting letters glow green, then smoothly morph into the exact original PNG RGB color
-            vec3 greenColor = mix(vec3(0.0, 1.0, 0.35), vec3(0.55, 1.0, 0.72), smoothstep(0.25, 0.85, vSeed));
-            vec3 finalColor = mix(vColor, greenColor, smoothstep(0.04, 0.62, vEase));
+            // Professional 3-color palette for starting rotating numbers: White, Emerald Green, Electric Blue
+            vec3 cWhite = vec3(0.95, 0.98, 1.0);
+            vec3 cGreen = vec3(0.05, 0.95, 0.45);
+            vec3 cBlue  = vec3(0.15, 0.65, 1.0);
+            vec3 startColor = vSeed < 0.333 ? cWhite : (vSeed < 0.666 ? cGreen : cBlue);
+
+            // Boosted brightness & vibrance for final 12345.png pixels so the face never looks dull
+            vec3 lifted = pow(max(vColor, vec3(0.0)), vec3(0.82)) * 1.35;
+            float luma = dot(lifted, vec3(0.299, 0.587, 0.114));
+            vec3 vibrantColor = clamp(mix(vec3(luma), lifted, 1.15), 0.0, 1.0);
+
+            vec3 finalColor = mix(vibrantColor, startColor, smoothstep(0.04, 0.62, vEase));
 
             gl_FragColor = vec4(finalColor, alpha);
           }
         `,
         transparent: true,
-        depthWrite: false
+        depthWrite: true
       });
 
       instancedMesh = new THREE.InstancedMesh(geo, mat, count);
       const dummy = new THREE.Object3D();
 
       for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          const idx = y * cols + x;
-          const nx = (x / (cols - 1) - 0.5) * spreadX;
+        for (let x = 0; x < COLS; x++) {
+          const idx = y * COLS + x;
+          const nx = (x / (COLS - 1) - 0.5) * spreadX;
           const ny = (0.5 - y / (rows - 1)) * spreadY;
+          // 3D depth relief from original brightness mapping
           const nz = (brightness[idx] - 0.35) * 0.85;
           dummy.position.set(nx, ny, nz);
           dummy.updateMatrix();
@@ -637,7 +625,7 @@
       instancedMesh.instanceMatrix.needsUpdate = true;
       group.add(instancedMesh);
 
-      statusEl.textContent = `Loaded 12345.png · ${count.toLocaleString()} letters`;
+      statusEl.textContent = `Loaded 12345.png · ${count.toLocaleString()} 3D pixels (300 cols)`;
     }
 
     // 6. Procedural glowing portrait fallback (only used if 12345.png fails to load)
@@ -702,31 +690,17 @@
       toggleModeBtn.textContent = isDissolved ? "Reform" : "Dissolve";
     });
 
-    densityBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const cols = Number(btn.dataset.cols);
-        if (!cols || cols === currentCols) return;
-        currentCols = cols;
-        densityBtns.forEach((b) => b.classList.toggle("active", b === btn));
-        statusEl.classList.remove("hidden");
-        if (activeSource) {
-          buildPortrait(activeSource, currentCols);
-        }
-        setTimeout(() => statusEl.classList.add("hidden"), 2500);
-      });
-    });
-
     // 8. Load exact filename 12345.png (same-origin, no crossOrigin)
     const img = new Image();
     img.onload = () => {
       activeSource = img;
-      buildPortrait(activeSource, currentCols);
+      buildPortrait(activeSource);
       setTimeout(() => statusEl.classList.add("hidden"), 2500);
       startIntro();
     };
     img.onerror = () => {
       activeSource = createFallbackPortrait();
-      buildPortrait(activeSource, currentCols);
+      buildPortrait(activeSource);
       statusEl.textContent = "Fallback active — place 12345.png beside index.html to load your image";
       startIntro();
     };
@@ -741,7 +715,7 @@
     let pinchDist = null;
 
     window.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button") || e.target.closest(".density-group")) return;
+      if (e.target.closest("button")) return;
       dragging = true;
       prevX = e.clientX;
       prevY = e.clientY;
@@ -795,20 +769,28 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // 11. Animation loop with exact 5-second post-formation hold
+    // 11. Animation loop with exact 5-second formation and 5-second post-dissolve hold
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const t = clock.elapsedTime;
 
-      dissolveCurrent += (dissolveTarget - dissolveCurrent) * 0.036;
+      // Exact linear 5-second transition rate (dissolveCurrent moves 0 <-> 1 over 5.0s)
+      const step = dt / TRANSITION_SEC;
+      if (Math.abs(dissolveTarget - dissolveCurrent) <= step) {
+        dissolveCurrent = dissolveTarget;
+      } else {
+        dissolveCurrent += Math.sign(dissolveTarget - dissolveCurrent) * step;
+      }
+
       if (instancedMesh) {
         instancedMesh.material.uniforms.uDissolve.value = dissolveCurrent;
         instancedMesh.material.uniforms.uTime.value = t;
       }
 
-      // Start the 5-second countdown ONLY once the portrait has fully formed
-      if (!isDissolved && dissolveTarget === 0.0 && dissolveCurrent < 0.015 && !waitingToDissolve) {
+      // Hold 5 seconds once fully formed, then dissolve
+      if (!isDissolved && dissolveTarget === 0.0 && dissolveCurrent === 0.0 && !waitingToDissolve) {
         waitingToDissolve = true;
         holdTimer = setTimeout(() => {
           waitingToDissolve = false;
@@ -818,8 +800,8 @@
         }, HOLD_PORTRAIT_MS);
       }
 
-      // Wait briefly once fully dissolved, then reform automatically
-      if (isDissolved && dissolveTarget === 1.0 && dissolveCurrent > 0.985 && !waitingToReform) {
+      // Hold 5 seconds once fully dissolved, then slowly rotate and form into image over 5 seconds
+      if (isDissolved && dissolveTarget === 1.0 && dissolveCurrent === 1.0 && !waitingToReform) {
         waitingToReform = true;
         holdTimer = setTimeout(() => {
           waitingToReform = false;
@@ -829,11 +811,11 @@
         }, HOLD_DISSOLVED_MS);
       }
 
-      // Whole portrait gently rotates in Y while letters are big and settles straight as it forms
-      const autoSpinY = dissolveCurrent * 1.15;
+      // Whole portrait slowly rotates in Y while numbers are dispersed and settles straight as it forms
+      const autoSpinY = dissolveCurrent * 1.45;
 
       if (newYearOverlay) {
-        const shouldShow = dissolveCurrent < 0.42;
+        const shouldShow = dissolveCurrent < 0.38;
         newYearOverlay.classList.toggle("visible", shouldShow);
       }
 
