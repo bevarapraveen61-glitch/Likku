@@ -1,11 +1,10 @@
-```html
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
-  <title>Digit Portrait</title>
+  <title>Digit Portrait — 2027</title>
   <style>
     /* Reset and full-screen pure black canvas environment */
     html, body {
@@ -29,7 +28,7 @@
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(110% 85% at 50% 49%, transparent 48%, rgba(0, 0, 0, 0.62) 82%, #000000 100%);
+      background: radial-gradient(110% 85% at 50% 49%, transparent 50%, rgba(0, 0, 0, 0.58) 84%, #000000 100%);
       z-index: 2;
     }
 
@@ -40,7 +39,7 @@
       width: 200%;
       height: 200%;
       pointer-events: none;
-      opacity: 0.06;
+      opacity: 0.05;
       mix-blend-mode: screen;
       animation: grain 0.9s steps(6) infinite;
       z-index: 3;
@@ -58,7 +57,7 @@
       inset: 0;
       background: #000000;
       pointer-events: none;
-      transition: opacity 1.5s ease;
+      transition: opacity 1.1s ease;
       z-index: 5;
     }
 
@@ -72,15 +71,15 @@
       top: max(14px, env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%);
-      color: rgba(255, 255, 255, 0.72);
+      color: rgba(255, 255, 255, 0.78);
       font-size: 11px;
       letter-spacing: 0.04em;
       text-align: center;
       max-width: 90vw;
       padding: 6px 14px;
       border-radius: 9999px;
-      background: rgba(20, 20, 20, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(20, 20, 20, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       z-index: 10;
@@ -101,7 +100,7 @@
       text-align: center;
       pointer-events: none;
       z-index: 6;
-      opacity: 0.25;
+      opacity: 0.22;
       transition: opacity 1.1s ease, transform 1.1s ease;
       width: 92vw;
       max-width: 680px;
@@ -116,8 +115,8 @@
       font-size: clamp(10px, 2vw, 13px);
       letter-spacing: 0.42em;
       text-transform: uppercase;
-      color: rgba(245, 232, 198, 0.86);
-      text-shadow: 0 0 18px rgba(255, 224, 150, 0.28);
+      color: rgba(245, 232, 198, 0.88);
+      text-shadow: 0 0 18px rgba(255, 224, 150, 0.3);
       margin-bottom: 4px;
     }
 
@@ -138,7 +137,7 @@
       width: clamp(56px, 14vw, 120px);
       height: 1px;
       margin: 8px auto 0;
-      background: linear-gradient(90deg, transparent, rgba(245, 226, 178, 0.68), transparent);
+      background: linear-gradient(90deg, transparent, rgba(245, 226, 178, 0.72), transparent);
     }
 
     /* Bottom-left frosted-glass pill controls */
@@ -163,7 +162,7 @@
       background: rgba(20, 20, 20, 0.48);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(255, 255, 255, 0.92);
       font-size: 11px;
       font-family: inherit;
       letter-spacing: 0.03em;
@@ -297,7 +296,7 @@
     <div class="new-year-rule"></div>
   </div>
 
-  <!-- Exact required background audio filename -->
+  <!-- Background audio set to audio2.mp3 with autoplay -->
   <audio id="bgm" src="audio2.mp3" autoplay loop playsinline preload="auto"></audio>
 
   <!-- Bottom-left minimalist controls -->
@@ -394,59 +393,51 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.prepend(renderer.domElement);
 
-    // 4. Razor-sharp 1280x128 digit glyph atlas ("0"-"9")
+    // 4. Ultra-crisp high-resolution 1600x160 digit glyph atlas ("0"-"9")
     const digits = "0123456789";
     const atlas = document.createElement("canvas");
-    atlas.width = 1280;
-    atlas.height = 128;
+    atlas.width = 1600;
+    atlas.height = 160;
     const aCtx = atlas.getContext("2d");
-    aCtx.fillStyle = "#000000";
-    aCtx.fillRect(0, 0, 1280, 128);
+    aCtx.clearRect(0, 0, 1600, 160);
     aCtx.fillStyle = "#ffffff";
-    aCtx.font = "bold 94px ui-monospace, Menlo, Consolas, monospace";
+    aCtx.font = "800 120px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
     aCtx.textAlign = "center";
     aCtx.textBaseline = "middle";
     for (let i = 0; i < 10; i++) {
-      aCtx.fillText(digits[i], i * 128 + 64, 68);
+      aCtx.fillText(digits[i], i * 160 + 80, 84);
     }
     const digitTex = new THREE.CanvasTexture(atlas);
-    digitTex.minFilter = THREE.LinearFilter;
+    digitTex.minFilter = THREE.LinearMipmapLinearFilter;
     digitTex.magFilter = THREE.LinearFilter;
+    digitTex.generateMipmaps = true;
+    digitTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
     const group = new THREE.Group();
     scene.add(group);
 
-    // State variables (confirmed default density: 340 columns)
+    // State variables (default density: 340 columns)
     let instancedMesh = null;
     let activeSource = null;
     let currentCols = 340;
-    let dissolveTarget = 0.0;  // 0.0 = assembled portrait, 1.0 = swirling dispersion
-    let dissolveCurrent = 1.0; // starts scattered for cinematic intro
+    let dissolveTarget = 0.0;  // 0.0 = small sharp portrait pixels, 1.0 = big clear rotating numbers
+    let dissolveCurrent = 1.0; // starts as clear big numbers on intro
     let isDissolved = false;
 
-    // Automatic cinematic lifecycle timers
-    const HOLD_PORTRAIT_MS = 5200;  // Hold fully formed portrait before dissolving
-    const HOLD_DISSOLVED_MS = 3200; // Hold dispersed cloud before reforming
-    let autoLoopTimer = null;
-    let autoLoopEnabled = true;
+    // Exact hold timing: wait 5 seconds AFTER the portrait finishes forming before dissolving
+    const HOLD_PORTRAIT_MS = 5000;
+    const HOLD_DISSOLVED_MS = 3000;
+    let holdTimer = null;
+    let waitingToDissolve = false;
+    let waitingToReform = false;
 
-    function clearAutoTimer() {
-      if (autoLoopTimer) {
-        clearTimeout(autoLoopTimer);
-        autoLoopTimer = null;
+    function clearHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
       }
-    }
-
-    function scheduleAutoCycle(nextDissolve) {
-      clearAutoTimer();
-      if (!autoLoopEnabled) return;
-      const delay = nextDissolve ? HOLD_PORTRAIT_MS : HOLD_DISSOLVED_MS;
-      autoLoopTimer = setTimeout(() => {
-        isDissolved = nextDissolve;
-        dissolveTarget = isDissolved ? 1.0 : 0.0;
-        toggleModeBtn.textContent = isDissolved ? "Reform" : "Dissolve";
-        scheduleAutoCycle(!nextDissolve);
-      }, delay);
+      waitingToDissolve = false;
+      waitingToReform = false;
     }
 
     // 5. Build or rebuild GPU-instanced digit portrait
@@ -478,7 +469,7 @@
       const cellW = spreadX / cols;
       const cellH = spreadY / rows;
 
-      const geo = new THREE.PlaneGeometry(cellW * 1.12, cellH * 1.24);
+      const geo = new THREE.PlaneGeometry(cellW * 1.14, cellH * 1.26);
       const digitIndex = new Float32Array(count);
       const brightness = new Float32Array(count);
       const scatter = new Float32Array(count * 3);
@@ -494,12 +485,12 @@
           digitIndex[idx] = (x * 7 + y * 3 + Math.floor(lum * 10)) % 10;
           seed[idx] = Math.random();
 
-          // 3D swirling scatter vector
+          // Balanced 3D swirling scatter vector so starting digits stay cleanly framed
           const angle = Math.random() * Math.PI * 2;
-          const radius = 1.4 + Math.random() * 2.9;
+          const radius = 1.4 + Math.random() * 2.55;
           scatter[idx * 3] = Math.cos(angle) * radius;
           scatter[idx * 3 + 1] = Math.sin(angle) * radius;
-          scatter[idx * 3 + 2] = (Math.random() - 0.5) * 4.8;
+          scatter[idx * 3 + 2] = (Math.random() - 0.5) * 3.8;
         }
       }
 
@@ -525,6 +516,7 @@
           varying float vDigit;
           varying float vBright;
           varying float vSeed;
+          varying float vEase;
 
           void main() {
             vUv = uv;
@@ -532,13 +524,28 @@
             vBright = aBright;
             vSeed = aSeed;
 
-            vec4 basePos = instanceMatrix * vec4(position, 1.0);
-            float delay = aSeed * 0.35;
-            float t = clamp((uDissolve - delay * 0.5) / 0.85, 0.0, 1.0);
+            float delay = aSeed * 0.30;
+            float t = clamp((uDissolve - delay * 0.45) / 0.85, 0.0, 1.0);
             float ease = t * t * (3.0 - 2.0 * t);
+            vEase = ease;
 
-            // Subtle swirl rotation during dispersion
-            float swirlAngle = ease * (0.9 + aSeed * 1.4);
+            // Start BIG and sharp when dissolved (ease = 1), settle into crisp pixels (ease = 0)
+            float bigScale = 1.0 + ease * (6.2 + aSeed * 4.2);
+            vec3 localPos = position * bigScale;
+
+            // Smooth, readable axial rotation while dispersed
+            float glyphSpin = ease * (aSeed > 0.5 ? 1.0 : -1.0) * (1.4 + uTime * 0.35);
+            float gc = cos(glyphSpin);
+            float gs = sin(glyphSpin);
+            localPos.xy = vec2(
+              localPos.x * gc - localPos.y * gs,
+              localPos.x * gs + localPos.y * gc
+            );
+
+            vec4 instanceCenter = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+
+            // Orbital swirl rotation around center during transition
+            float swirlAngle = ease * (1.5 + aSeed * 1.65);
             float cs = cos(swirlAngle);
             float sn = sin(swirlAngle);
             vec3 rotatedScatter = vec3(
@@ -548,9 +555,10 @@
             );
 
             vec3 offset = rotatedScatter * ease;
-            // Ambient breathing depth when portrait is assembled
             offset.z += sin(uTime * 1.4 + aSeed * 18.0) * 0.025 * (1.0 - ease);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(basePos.xyz + offset, 1.0);
+
+            vec3 worldPos = instanceCenter.xyz + localPos + offset;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(worldPos, 1.0);
           }
         `,
         fragmentShader: `
@@ -561,16 +569,33 @@
           varying float vDigit;
           varying float vBright;
           varying float vSeed;
+          varying float vEase;
 
           void main() {
             // Ambient digit shimmer/flicker
-            float shift = floor(mod(vDigit + floor(uTime * 0.8 + vSeed * 10.0) * step(0.94, sin(vSeed * 43.0 + uTime * 0.5)), 10.0));
+            float shift = floor(mod(vDigit + floor(uTime * 0.75 + vSeed * 10.0) * step(0.95, sin(vSeed * 43.0 + uTime * 0.45)), 10.0));
             vec2 atlasUv = vec2((shift + vUv.x) / 10.0, vUv.y);
-            float glyph = texture2D(uAtlas, atlasUv).r;
-            float shimmer = 0.86 + 0.14 * sin(uTime * 2.8 + vSeed * 40.0);
-            float alpha = glyph * pow(vBright, 0.82) * shimmer * (1.0 - uDissolve * 0.42);
+            float glyph = texture2D(uAtlas, atlasUv).a;
+
+            // Tighten alpha edge for razor-sharp digit strokes
+            float crispGlyph = smoothstep(0.28, 0.62, glyph);
+            if (crispGlyph < 0.05) discard;
+
+            float shimmer = 0.88 + 0.12 * sin(uTime * 2.6 + vSeed * 40.0);
+
+            // Keep starting numbers clearly visible even in darker image zones
+            float introFloor = max(vBright, 0.44);
+            float effectiveBright = mix(vBright, introFloor, vEase);
+
+            float alpha = crispGlyph * pow(effectiveBright, 0.78) * shimmer * (1.0 - uDissolve * 0.12);
             if (alpha < 0.04) discard;
-            gl_FragColor = vec4(vec3(0.96), alpha);
+
+            // Subtle warm champagne tint while floating, resolving into crisp pure white/silver portrait
+            vec3 formedColor = vec3(0.97, 0.97, 0.98);
+            vec3 introColor = mix(vec3(0.84, 0.91, 1.0), vec3(1.0, 0.94, 0.82), smoothstep(0.35, 0.85, vSeed));
+            vec3 finalColor = mix(formedColor, introColor, vEase * 0.7);
+
+            gl_FragColor = vec4(finalColor, alpha);
           }
         `,
         transparent: true,
@@ -636,10 +661,10 @@
 
     // 7. Intro / Replay controller
     function startIntro() {
+      clearHoldTimer();
       dissolveCurrent = 1.0;
       dissolveTarget = 0.0;
       isDissolved = false;
-      autoLoopEnabled = true;
       toggleModeBtn.textContent = "Dissolve";
       fadeEl.classList.remove("gone");
       requestAnimationFrame(() => fadeEl.classList.add("gone"));
@@ -647,18 +672,15 @@
         audioEl.currentTime = 0;
         playAudio();
       }
-      // Schedule automatic dissolve after portrait hold period
-      scheduleAutoCycle(true);
     }
 
     replayBtn.addEventListener("click", startIntro);
 
     toggleModeBtn.addEventListener("click", () => {
+      clearHoldTimer();
       isDissolved = !isDissolved;
       dissolveTarget = isDissolved ? 1.0 : 0.0;
       toggleModeBtn.textContent = isDissolved ? "Reform" : "Dissolve";
-      // Continue automatic cycle smoothly after manual toggle
-      scheduleAutoCycle(!isDissolved);
     });
 
     densityBtns.forEach((btn) => {
@@ -753,26 +775,50 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // 11. Animation loop
+    // 11. Animation loop with exact 5-second post-formation hold
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      dissolveCurrent += (dissolveTarget - dissolveCurrent) * 0.042;
+      dissolveCurrent += (dissolveTarget - dissolveCurrent) * 0.036;
       if (instancedMesh) {
         instancedMesh.material.uniforms.uDissolve.value = dissolveCurrent;
         instancedMesh.material.uniforms.uTime.value = t;
       }
 
-      // Smoothly reveal the 2027 overlay as the portrait reforms
+      // Start the 5-second countdown ONLY once the portrait has fully formed
+      if (!isDissolved && dissolveTarget === 0.0 && dissolveCurrent < 0.015 && !waitingToDissolve) {
+        waitingToDissolve = true;
+        holdTimer = setTimeout(() => {
+          waitingToDissolve = false;
+          isDissolved = true;
+          dissolveTarget = 1.0;
+          toggleModeBtn.textContent = "Reform";
+        }, HOLD_PORTRAIT_MS);
+      }
+
+      // Wait briefly once fully dissolved, then reform automatically
+      if (isDissolved && dissolveTarget === 1.0 && dissolveCurrent > 0.985 && !waitingToReform) {
+        waitingToReform = true;
+        holdTimer = setTimeout(() => {
+          waitingToReform = false;
+          isDissolved = false;
+          dissolveTarget = 0.0;
+          toggleModeBtn.textContent = "Dissolve";
+        }, HOLD_DISSOLVED_MS);
+      }
+
+      // Whole portrait gently rotates in Y while numbers are big and settles straight as it forms
+      const autoSpinY = dissolveCurrent * 1.15;
+
       if (newYearOverlay) {
         const shouldShow = dissolveCurrent < 0.42;
         newYearOverlay.classList.toggle("visible", shouldShow);
       }
 
       group.rotation.x += (targetRotX - group.rotation.x) * 0.08;
-      group.rotation.y += (targetRotY - group.rotation.y) * 0.08;
+      group.rotation.y += ((targetRotY + autoSpinY) - group.rotation.y) * 0.08;
       camera.position.z += (targetZ - camera.position.z) * 0.1;
       renderer.render(scene, camera);
     }
@@ -781,4 +827,3 @@
   </script>
 </body>
 </html>
-```
