@@ -304,10 +304,10 @@
     <button class="btn" id="toggleMode" type="button">Dissolve</button>
     <button class="btn" id="muteBtn" type="button">Audio On</button>
     <div class="density-group" role="group" aria-label="Digit Density">
-      <button class="density-btn" data-cols="160" type="button">160</button>
-      <button class="density-btn" data-cols="220" type="button">220</button>
-      <button class="density-btn" data-cols="280" type="button">280</button>
-      <button class="density-btn active" data-cols="340" type="button">340</button>
+      <button class="density-btn" data-cols="300" type="button">300</button>
+      <button class="density-btn" data-cols="400" type="button">400</button>
+      <button class="density-btn active" data-cols="520" type="button">520</button>
+      <button class="density-btn" data-cols="640" type="button">640</button>
     </div>
   </div>
 
@@ -416,11 +416,11 @@
     const group = new THREE.Group();
     scene.add(group);
 
-    // State variables (default density: 340 columns)
+    // State variables (ultra-high default density: 520 columns)
     let instancedMesh = null;
     let activeSource = null;
-    let currentCols = 340;
-    let dissolveTarget = 0.0;  // 0.0 = small sharp portrait pixels, 1.0 = big clear rotating numbers
+    let currentCols = 520;
+    let dissolveTarget = 0.0;  // 0.0 = tiny sharp portrait digits, 1.0 = big clear rotating numbers
     let dissolveCurrent = 1.0; // starts as clear big numbers on intro
     let isDissolved = false;
 
@@ -440,7 +440,7 @@
       waitingToReform = false;
     }
 
-    // 5. Build or rebuild GPU-instanced digit portrait
+    // 5. Build or rebuild ultra-dense GPU-instanced digit portrait
     function buildPortrait(sourceImg, cols) {
       if (instancedMesh) {
         group.remove(instancedMesh);
@@ -452,7 +452,7 @@
       const w = sourceImg.naturalWidth || sourceImg.width || 512;
       const h = sourceImg.naturalHeight || sourceImg.height || 640;
       const aspect = Math.max(0.25, Math.min(4.0, w / Math.max(1, h)));
-      const rows = Math.max(40, Math.min(460, Math.round(cols / aspect)));
+      const rows = Math.max(60, Math.min(900, Math.round(cols / aspect)));
 
       const sample = document.createElement("canvas");
       sample.width = cols;
@@ -469,7 +469,8 @@
       const cellW = spreadX / cols;
       const cellH = spreadY / rows;
 
-      const geo = new THREE.PlaneGeometry(cellW * 1.14, cellH * 1.26);
+      // Finer plane geometry so ultra-dense digits stay sharp and distinct
+      const geo = new THREE.PlaneGeometry(cellW * 1.04, cellH * 1.14);
       const digitIndex = new Float32Array(count);
       const brightness = new Float32Array(count);
       const scatter = new Float32Array(count * 3);
@@ -529,8 +530,8 @@
             float ease = t * t * (3.0 - 2.0 * t);
             vEase = ease;
 
-            // Start BIG and sharp when dissolved (ease = 1), settle into crisp pixels (ease = 0)
-            float bigScale = 1.0 + ease * (6.2 + aSeed * 4.2);
+            // Start BIG and sharp when dissolved (ease = 1), settle into ultra-fine digits (ease = 0)
+            float bigScale = 1.0 + ease * (7.8 + aSeed * 4.8);
             vec3 localPos = position * bigScale;
 
             // Smooth, readable axial rotation while dispersed
@@ -619,6 +620,8 @@
 
       instancedMesh.instanceMatrix.needsUpdate = true;
       group.add(instancedMesh);
+
+      statusEl.textContent = `Loaded 12345.png · ${count.toLocaleString()} digits`;
     }
 
     // 6. Procedural glowing portrait fallback (only used if 12345.png fails to load)
@@ -689,25 +692,26 @@
         if (!cols || cols === currentCols) return;
         currentCols = cols;
         densityBtns.forEach((b) => b.classList.toggle("active", b === btn));
+        statusEl.classList.remove("hidden");
         if (activeSource) {
           buildPortrait(activeSource, currentCols);
         }
+        setTimeout(() => statusEl.classList.add("hidden"), 2500);
       });
     });
 
     // 8. Load exact filename 12345.png (same-origin, no crossOrigin)
     const img = new Image();
     img.onload = () => {
-      statusEl.textContent = "Loaded 12345.png";
-      setTimeout(() => statusEl.classList.add("hidden"), 2500);
       activeSource = img;
       buildPortrait(activeSource, currentCols);
+      setTimeout(() => statusEl.classList.add("hidden"), 2500);
       startIntro();
     };
     img.onerror = () => {
-      statusEl.textContent = "Fallback active — place 12345.png beside index.html to load your image";
       activeSource = createFallbackPortrait();
       buildPortrait(activeSource, currentCols);
+      statusEl.textContent = "Fallback active — place 12345.png beside index.html to load your image";
       startIntro();
     };
     img.src = "12345.png";
